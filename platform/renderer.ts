@@ -3,6 +3,7 @@ import { isIP } from 'node:net';
 import path from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 import type { GapCandidate, GarmentRecord, OutfitLayout } from './schema.js';
+import { fitText, measureText, outlineText } from './text-outline.js';
 
 export interface RenderItemInput {
   id: string;
@@ -396,19 +397,6 @@ const COLOR_SWATCH: Record<string, string> = {
   clear: '#d4dce3',
 };
 
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
-function truncate(value: string, max = 32): string {
-  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
-}
-
 interface BoxRect {
   x: number;
   y: number;
@@ -497,9 +485,16 @@ function buildFlatlaySvg(
   const embedDataUris = options.embedDataUris ?? true;
   const hasEmbedded =
     options.hasEmbeddedOverride ?? resolvedAssets.map(asset => Boolean(asset));
-  const title = escapeXml(truncate(input.title || 'DayWear Fit', 54));
-  const subtitle = escapeXml(truncate(input.subtitle || `${input.items.length} pieces · ${layout} layout`, 76));
-  const warningText = input.warnings?.length ? escapeXml(truncate(`Note: ${input.warnings[0]}`, 86)) : '';
+  const headerMaxWidth = width - 96;
+  const title = fitText(input.title || 'DayWear Fit', 30, headerMaxWidth, { weight: 'semibold' }).text;
+  const subtitle = fitText(
+    input.subtitle || `${input.items.length} pieces · ${layout} layout`,
+    14,
+    headerMaxWidth,
+  ).text;
+  const warningText = input.warnings?.length
+    ? fitText(`Note: ${input.warnings[0]}`, 12, width - 96 - 32, { weight: 'semibold' }).text
+    : '';
 
   const cards = input.items.map((item, idx) => {
     const rect = rects[idx];
@@ -509,14 +504,20 @@ function buildFlatlaySvg(
     const stroke = isCandidate ? '#b45309' : '#e2ded5';
     const strokeDash = isCandidate ? ' stroke-dasharray="10 7" stroke-width="2.5"' : ' stroke-width="1.5"';
     const fill = isCandidate ? '#fffaf0' : '#ffffff';
-    const slotTag = escapeXml((item.slot || item.category || 'piece').toUpperCase());
-    const nameText = escapeXml(truncate(item.name, 28));
-    const metaText = escapeXml(
-      truncate(
-        [item.brand, item.color_primary.replace(/_/g, ' '), item.priceLabel].filter(Boolean).join(' · '),
-        34,
-      ),
-    );
+    // Fit labels to the card's inner width (16px padding each side) so long
+    // garment names end in "…" instead of spilling past the card edge.
+    const labelMaxWidth = Math.max(24, rect.w - 32);
+    const slotTag = fitText((item.slot || item.category || 'piece').toUpperCase(), 11, Math.max(24, rect.w - 28 - 20), {
+      weight: 'semibold',
+    }).text;
+    const slotTagWidth = measureText(slotTag, 11, { weight: 'semibold' });
+    const pillWidth = Math.max(60, Math.ceil(slotTagWidth + 20));
+    const nameText = fitText(item.name, 15, labelMaxWidth, { weight: 'semibold' }).text;
+    const metaText = fitText(
+      [item.brand, item.color_primary.replace(/_/g, ' '), item.priceLabel].filter(Boolean).join(' · '),
+      12,
+      labelMaxWidth,
+    ).text;
     const asset = resolvedAssets[idx];
     const showSilhouette = !hasEmbedded[idx];
     const centerX = rect.x + rect.w / 2;
@@ -533,36 +534,54 @@ function buildFlatlaySvg(
 
     return `<g>
       <rect x="${rect.x}" y="${rect.y}" width="${rect.w}" height="${rect.h}" rx="18" fill="${fill}" stroke="${stroke}"${strokeDash}/>
-      <rect x="${rect.x + 14}" y="${rect.y + 14}" width="${isCandidate ? 124 : 92}" height="24" rx="12" fill="${isCandidate ? '#fef3c7' : '#f1efe9'}"/>
-      <text x="${rect.x + 24}" y="${rect.y + 30}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="600" fill="${isCandidate ? '#92400e' : '#57534e'}">${isCandidate ? 'CANDIDATE' : slotTag}</text>
+      <rect x="${rect.x + 14}" y="${rect.y + 14}" width="${isCandidate ? 124 : pillWidth}" height="24" rx="12" fill="${isCandidate ? '#fef3c7' : '#f1efe9'}"/>
+      ${outlineText(isCandidate ? 'CANDIDATE' : slotTag, {
+        x: rect.x + 24,
+        y: rect.y + 30,
+        fontSize: 11,
+        weight: 'semibold',
+        fill: isCandidate ? '#92400e' : '#57534e',
+      })}
       ${embeddedImgTag}
       ${
         showSilhouette
           ? `<circle cx="${centerX}" cy="${centerY - 8}" r="${Math.min(rect.w, rect.h) * 0.18}" fill="${swatch}" opacity="0.9"/>
              <circle cx="${centerX}" cy="${centerY - 8}" r="${Math.min(rect.w, rect.h) * 0.18 + 8}" fill="none" stroke="${swatch}" stroke-opacity="0.25" stroke-width="2"/>
-             <text x="${centerX}" y="${centerY + Math.min(rect.w, rect.h) * 0.18 + 20}" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="500" fill="#78716c">Placeholder card · image unavailable</text>`
+             ${outlineText('Placeholder card · image unavailable', {
+               x: centerX,
+               y: centerY + Math.min(rect.w, rect.h) * 0.18 + 20,
+               fontSize: 11,
+               fill: '#78716c',
+               anchor: 'middle',
+             })}`
           : ''
       }
-      <text x="${rect.x + 16}" y="${rect.y + rect.h - 36}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="15" font-weight="600" fill="#1c1917">${nameText}</text>
-      <text x="${rect.x + 16}" y="${rect.y + rect.h - 16}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" fill="#78716c">${metaText}</text>
+      ${outlineText(nameText, { x: rect.x + 16, y: rect.y + rect.h - 36, fontSize: 15, weight: 'semibold', fill: '#1c1917' })}
+      ${outlineText(metaText, { x: rect.x + 16, y: rect.y + rect.h - 16, fontSize: 12, fill: '#78716c' })}
     </g>`;
   });
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
     <rect width="${width}" height="${height}" fill="#f7f6f2"/>
-    <text x="48" y="54" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#78716c">DAYWEAR · YOUR FIT</text>
-    <text x="48" y="88" font-family="Georgia, serif" font-size="30" font-weight="600" fill="#1c1917">${title}</text>
-    <text x="48" y="112" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="14" fill="#57534e">${subtitle}</text>
+    ${outlineText('DAYWEAR · YOUR FIT', { x: 48, y: 54, fontSize: 13, weight: 'bold', letterSpacing: 2, fill: '#78716c' })}
+    ${outlineText(title, { x: 48, y: 88, fontSize: 30, weight: 'semibold', fill: '#1c1917' })}
+    ${outlineText(subtitle, { x: 48, y: 112, fontSize: 14, fill: '#57534e' })}
     ${cards.join('\n')}
     ${
       warningText
         ? `<rect x="48" y="${height - 50}" width="${width - 96}" height="32" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
-           <text x="64" y="${height - 29}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" font-weight="600" fill="#92400e">${warningText}</text>`
-        : `<text x="48" y="${height - 24}" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12" fill="#a8a29e">${
+           ${outlineText(warningText, { x: 64, y: height - 29, fontSize: 12, weight: 'semibold', fill: '#92400e' })}`
+        : outlineText(
+            fitText(
+              
             hasEmbedded.some(v => !v)
               ? 'Placeholder swatch cards rendered where garment photos are unavailable · On-person try-on requires explicit owner action'
-              : 'Flat lay composed from DayWear wardrobe · On-person try-on requires explicit owner action'
-          }</text>`
+              : 'Flat lay composed from DayWear wardrobe · On-person try-on requires explicit owner action',
+              12,
+              width - 96,
+            ).text,
+            { x: 48, y: height - 24, fontSize: 12, fill: '#a8a29e' },
+          )}
     }
   </svg>`;
 }
