@@ -1,0 +1,11 @@
+.shopping-progress{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 0;margin-right:6px;min-width:0;color:var(--ink)}
+.shopping-progress>div{min-width:0}
+.shopping-progress>div>span{display:block;font-size:11px;line-height:1.4;white-space:nowrap}
+.shopping-progress small{display:block;font-size:9px;color:var(--muted);white-space:nowrap}
+.shopping-progress-track{display:block;width:36px;height:3px;background:var(--line);overflow:hidden;flex:none}
+.shopping-progress-track>span{display:block;height:100%;background:var(--ink);transition:width .2s ease}
+@media(max-width:650px){.shopping-progress{gap:5px;margin:0;padding-right:4px}.shopping-progress>div>span{font-size:9px}.shopping-progress small{font-size:8px}.shopping-progress-track{display:none}.shopping-progress .shopping-globe{width:17px;height:17px}}
+@media(max-width:400px){.shopping-progress>div>span{max-width:95px;white-space:normal;line-height:1.2}}
+@media(prefers-reduced-motion:reduce){.shopping-progress-track>span{transition:none}}
+@media(max-width:650px){.top-actions:has(.shopping-progress)>.demo-mark{display:none}}
+@media(max-width:400px){.shopping-progress>div>span{display:none}.shopping-progress small{max-width:95px;white-space:normal}}

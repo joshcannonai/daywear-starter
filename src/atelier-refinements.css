@@ -1,0 +1,310 @@
+/* Atelier review: quieter collection, flexible working space, photographic sample preview. */
+.atelier-refined .atelier-body{grid-template-columns:177px minmax(0,1fr) 9px var(--fitting-width);align-items:start}
+.atelier-refined .atelier-body.wardrobe-closed{grid-template-columns:52px minmax(0,1fr) 9px var(--fitting-width)}
+.atelier-refined .atelier-body[data-resizing=true]{user-select:none;cursor:col-resize}
+.atelier-refined .atelier-nav{min-height:calc(100dvh - 177px)}
+.wardrobe-nav-heading{display:flex;align-items:center;justify-content:space-between;margin:-7px 0 14px;padding-left:12px;color:var(--muted)}
+.wardrobe-nav-heading .eyebrow{font-size:9px;letter-spacing:.1em}
+.wardrobe-nav-heading .icon-button{height:28px;width:25px;flex-basis:25px}
+.wardrobe-toggle{display:flex;gap:7px;align-items:center;font-size:10px;white-space:nowrap;padding:7px 8px 7px 0;color:var(--muted)}
+.wardrobe-toggle:hover{color:var(--ink)}
+.atelier-refined .closet-toolbar{gap:14px}
+.atelier-refined .closet-toolbar .search-field{flex:1;min-width:80px;max-width:260px}
+.atelier-refined .result-count{margin-left:auto;white-space:nowrap}
+.category-group>button{width:100%}
+.category-group>button>small{margin-left:auto}
+.category-group>button>svg{flex-shrink:0;transition:transform .18s}
+.category-group>button[aria-expanded=true]>svg{transform:rotate(180deg)}
+.category-subtypes{padding:5px 0 7px 13px;display:grid;gap:2px;animation:piece-in .2s}
+.categories .category-subtypes>button{font-size:10px;padding:7px 9px;gap:8px;min-height:30px}
+.categories .category-subtypes>button[aria-pressed=true]{background:var(--surface);font-weight:600}
+.category-subtypes small{font-size:8px}
+.categories.horizontal .category-group{flex:0 0 auto}
+.mobile-subtype{display:flex;align-items:center;gap:5px;font-size:9px;white-space:nowrap;color:var(--muted);padding-left:8px}
+.mobile-subtype select{max-width:150px;border:1px solid var(--line);border-radius:3px;background:var(--page);font-size:10px;padding:5px}
+.atelier-refined .garment-name,.atelier-refined .garment-meta{opacity:0;transition:opacity .16s}
+.atelier-refined .garment-card:hover .garment-name,.atelier-refined .garment-card:hover .garment-meta,.atelier-refined .garment-card:focus-within .garment-name,.atelier-refined .garment-card:focus-within .garment-meta{opacity:1}
+.atelier-refined .garment-grid{grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:12px 14px}
+.atelier-refined .garment-open img{height:clamp(125px,13vw,185px)}
+.fitting-resize-handle{height:calc(100dvh - 120px);position:sticky;top:0;display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;z-index:3}
+.fitting-resize-handle:before{content:'';position:absolute;inset:0;left:4px;width:1px;background:var(--line)}
+.fitting-resize-handle>span{display:block;width:4px;height:31px;border-radius:3px;background:var(--muted);opacity:.4;position:relative;transition:opacity .15s}
+.fitting-resize-handle:hover>span,.fitting-resize-handle:focus-visible>span{opacity:1}
+.fitting-room.preview-panel{display:block;min-width:0;border-left:0;position:sticky;top:0;padding:25px 20px 20px}
+.fitting-model-button{position:relative;display:block;width:100%;padding:7px 0 1px;border-radius:4px}
+.fitting-model-button:hover{background:color-mix(in srgb,var(--surface) 45%,transparent)}
+.fitting-model-button>span{position:absolute;bottom:10px;left:0;right:0;opacity:0;font-size:9px;color:var(--muted);transition:opacity .15s}
+.fitting-model-button:hover>span,.fitting-model-button:focus-visible>span{opacity:1}
+.fitting-model-button .person{height:clamp(280px,calc(var(--fitting-width) * 1.1),470px);max-height:62dvh;width:auto;max-width:100%;margin:0 auto}
+.rotation-control{padding:9px 0 5px;min-width:0;width:100%}
+.rotation-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:9px;color:var(--muted)}
+.rotation-caption output{color:var(--ink);font-size:10px;white-space:nowrap}
+.rotation-control input{display:block;width:100%;margin:9px 0 5px;height:17px;accent-color:var(--accent);cursor:ew-resize}
+.rotation-control input:focus-visible{outline-offset:4px}
+.rotation-endpoints{display:flex;justify-content:space-between;font-size:8px;color:var(--muted)}
+.fitting-explanation{font-size:9px;color:var(--muted);line-height:1.6;margin-top:9px}
+.fitting-room .selection-heading{margin-top:14px;padding-top:13px}
+.fitting-room .selection-heading h3{font-size:12px}
+.fitting-actions{display:flex;gap:6px;margin-top:13px;flex-wrap:wrap}
+.fitting-actions>.button{flex:1;font-size:10px;min-height:34px;padding-inline:8px}
+.enlarged-fitting-model{min-height:300px;display:flex;align-items:center;justify-content:center;background:var(--page);border-radius:4px}
+.enlarged-fitting-model .person{height:min(62dvh,670px);width:auto;max-height:none;max-width:100%;margin:0 auto}
+.modal-body>.rotation-control{max-width:420px;margin:10px auto 0}
+.modal-body>.fitting-explanation{max-width:500px;text-align:center;margin:10px auto 0}
+.rail-fitting-copy .rotation-control{max-width:320px}
+.daybook-outfit>.rotation-control{max-width:480px;margin:0 auto}
+@media(min-width:1650px){.atelier-refined .atelier-body{grid-template-columns:177px minmax(0,1fr) 9px var(--fitting-width)}.atelier-refined .atelier-body.wardrobe-closed{grid-template-columns:52px minmax(0,1fr) 9px var(--fitting-width)}}
+@media(max-width:1190px){.atelier-refined .atelier-body{grid-template-columns:155px minmax(0,1fr) 9px var(--fitting-width)}.atelier-refined .atelier-body.wardrobe-closed{grid-template-columns:52px minmax(0,1fr) 9px var(--fitting-width)}.atelier-refined .atelier-main{padding-inline:19px}.wardrobe-nav-heading{padding-left:5px}.wardrobe-nav-heading .eyebrow{font-size:8px}.fitting-room.preview-panel{padding-inline:16px}.atelier-refined .garment-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
+@media(max-width:900px){.atelier-refined .atelier-body,.atelier-refined .atelier-body.wardrobe-closed{grid-template-columns:minmax(0,1fr) 260px}.fitting-resize-handle{display:none}.atelier-refined .atelier-nav{position:fixed;top:85px;left:18px;width:205px;max-height:calc(100dvh - 180px);min-height:340px;overflow:auto;z-index:20;display:flex;background:var(--raised);border:1px solid var(--line);border-radius:5px;box-shadow:0 10px 35px #0002;padding:18px 15px}.atelier-refined .nav-note{padding-top:24px}.atelier-refined .nav-note p{font-size:20px;margin-bottom:15px}.atelier-refined .wardrobe-toggle{font-size:9px}.atelier-refined .closet-toolbar{gap:9px}.fitting-room.preview-panel{padding-inline:15px}.fitting-model-button .person{height:295px;max-height:none}.atelier-refined .wardrobe-nav-heading .eyebrow{font-size:9px}}
+@media(max-width:650px){.atelier-refined .atelier-body,.atelier-refined .atelier-body.wardrobe-closed{display:flex;flex-direction:column}.atelier-refined .atelier-main{width:100%;padding-inline:18px}.atelier-refined .atelier-nav{top:80px;min-height:0;max-height:calc(100dvh - 170px);width:210px}.atelier-refined .nav-note{display:none}.atelier-refined .garment-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px}.atelier-refined .garment-open img{height:130px}.atelier-refined .garment-name,.atelier-refined .garment-meta{opacity:1}.atelier-refined .wardrobe-toggle>span{display:none}.atelier-refined .closet-toolbar .search-field{min-width:80px}.fitting-room.preview-panel{display:block;width:calc(100% - 36px);margin:14px 18px;border:1px solid var(--line);border-radius:4px;position:static;padding:18px}.fitting-model-button .person{height:365px;max-height:50dvh}.fitting-room .selected-pieces{display:grid;grid-template-columns:1fr 1fr}.rotation-control{max-width:430px;margin-inline:auto}.rotation-control input{height:28px;margin-block:6px}.rotation-caption{font-size:10px}.rotation-caption output{font-size:11px}.fitting-actions>.button{min-height:40px}.enlarged-fitting-model .person{height:min(58dvh,550px);max-width:100%}.fitting-model-button>span{opacity:1;font-size:8px}.categories.horizontal .category-group>button{min-height:36px}.mobile-subtype select{min-height:36px}.atelier-refined .mobile-category .categories{flex-wrap:wrap;overflow:visible}.mobile-subtype{width:100%;padding:3px 8px 0;justify-content:space-between}.mobile-subtype select{max-width:190px;flex:1}}
+@media(hover:none){.atelier-refined .garment-name,.atelier-refined .garment-meta{opacity:1}}
+@media(prefers-reduced-motion:reduce){.category-subtypes{animation:none}.category-group>button>svg,.atelier-refined .garment-name,.atelier-refined .garment-meta{transition:none}}
+
+.atelier-refined .atelier-nav.is-collapsed{padding-inline:13px;align-self:stretch}
+.atelier-nav.is-collapsed .wardrobe-nav-heading{padding-left:0;justify-content:center}
+@media(max-width:900px){
+ .atelier-refined .atelier-body,.atelier-refined .atelier-body.wardrobe-closed{grid-template-columns:52px minmax(0,1fr) 260px}
+ .atelier-refined .atelier-nav{position:static;width:auto;max-height:none;min-height:calc(100dvh - 177px);border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;padding-top:28px;background:transparent}
+ .atelier-refined .atelier-body.wardrobe-open{grid-template-columns:177px minmax(0,1fr) 260px}
+}
+@media(max-width:650px){
+ .atelier-refined .atelier-body,.atelier-refined .atelier-body.wardrobe-closed{display:grid;grid-template-columns:52px minmax(0,1fr)}
+ .atelier-refined .atelier-body.wardrobe-open{grid-template-columns:150px minmax(0,1fr)}
+ .atelier-refined .atelier-nav{grid-row:1 / 3;align-self:stretch;width:auto;max-height:none;min-height:calc(100dvh - 84px);padding-inline:10px}
+ .atelier-refined .atelier-nav.is-collapsed{padding-inline:13px}
+ .atelier-refined .atelier-main{min-width:0;padding-inline:12px}
+ .atelier-refined .fitting-room{grid-column:2;min-width:0;width:calc(100% - 24px);margin-inline:12px}
+ .atelier-refined .wardrobe-open .garment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .atelier-refined .wardrobe-open .closet-heading{flex-wrap:wrap}
+}
+
+/* Let the enlarged fitting view use the viewport, rather than the sidebar image size. */
+.modal.fit-preview-modal{width:min(900px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+.modal.fit-preview-modal>header{padding:12px 18px}
+.modal.fit-preview-modal>.modal-body{padding:10px 14px 12px}
+.modal.fit-preview-modal .enlarged-fitting-model{height:calc(100dvh - 190px);min-height:220px;background:transparent}
+.modal.fit-preview-modal .enlarged-fitting-model .person,
+.modal.fit-preview-modal .enlarged-fitting-model .fitting-generation-image,
+.modal.fit-preview-modal .enlarged-fitting-model .fitting-generation-placeholder{height:100%;max-height:100%;width:auto;max-width:100%;margin:0 auto;object-fit:contain}
+.modal.fit-preview-modal .enlarged-fitting-model .fitting-generation-placeholder{width:100%}
+.modal.fit-preview-modal .rotation-control{margin:4px auto 0;padding:4px 0;max-width:500px}
+.modal.fit-preview-modal .modal-body>.fitting-explanation{font-size:10px;margin:4px auto 0;line-height:1.4}
+.modal.fit-preview-modal .modal-body>.fitting-generation-download{font-size:10px;padding:2px 0}
+
+/* Keep the rail mounted so both directions animate without shifting controls vertically. */
+.atelier-refined .atelier-body{transition:grid-template-columns 320ms cubic-bezier(.22,1,.36,1)}
+.atelier-refined .atelier-body[data-resizing=true]{transition:none}
+.atelier-refined .atelier-nav{overflow:hidden;transition:padding 320ms cubic-bezier(.22,1,.36,1)}
+.wardrobe-nav-content{display:flex;flex:1;flex-direction:column;min-width:125px;opacity:1;transform:translateX(0);visibility:visible;transition:opacity 180ms ease,transform 320ms cubic-bezier(.22,1,.36,1),visibility 0s}
+.atelier-nav.is-collapsed .wardrobe-nav-content{opacity:0;transform:translateX(-12px);visibility:hidden;transition:opacity 140ms ease,transform 320ms cubic-bezier(.22,1,.36,1),visibility 0s 140ms}
+.wardrobe-nav-heading{min-height:28px;position:relative;flex-shrink:0}
+.wardrobe-nav-heading>.eyebrow{white-space:nowrap;transition:opacity 140ms ease;overflow:hidden}
+.atelier-nav.is-collapsed .wardrobe-nav-heading>.eyebrow{width:0;opacity:0;position:absolute;pointer-events:none}
+.wardrobe-nav-heading>.icon-button{flex-shrink:0;transition:background 140ms ease}
+@media(prefers-reduced-motion:reduce){.atelier-refined .atelier-body,.atelier-refined .atelier-nav,.wardrobe-nav-content,.atelier-nav.is-collapsed .wardrobe-nav-content,.wardrobe-nav-heading>.eyebrow{transition:none}}
+
+/* A single, compact wardrobe workspace. */
+.app.variant-A{padding-bottom:0}
+.atelier-refined .atelier-header{height:62px;padding-block:10px}
+.atelier-refined .atelier-main{padding-top:19px}
+.atelier-refined .closet-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.atelier-refined .closet-heading h1{font-size:30px;line-height:1.1;margin:0;letter-spacing:-.5px}
+.atelier-refined .closet-heading .add-actions{display:flex;flex-shrink:0;gap:7px}
+.atelier-refined .closet-heading .button{min-height:34px;padding:7px 11px;font-size:11px}
+.atelier-refined .closet-toolbar{margin-bottom:14px;padding-bottom:10px}
+.atelier-refined .atelier-nav{padding-top:26px;background:var(--surface);min-height:calc(100dvh - 62px)}
+.atelier-refined .wardrobe-nav-heading{padding-left:0;margin-bottom:12px}
+.atelier-refined .category-group>button{min-height:36px;border-radius:5px;padding:9px 8px;gap:6px}
+.atelier-refined .category-group>button[aria-expanded=true]{color:var(--ink);font-weight:600}
+.atelier-refined .category-subtypes{margin:2px 0 8px 13px;padding-left:8px;border-left:1px solid var(--line)}
+.atelier-refined .category-subtypes button{min-height:32px;padding:7px 8px;font-size:10px;display:flex;justify-content:space-between;gap:5px;border-radius:4px}
+.atelier-refined .category-subtypes button[aria-pressed=true]{background:var(--surface);color:var(--accent);font-weight:600}
+.atelier-refined .nav-collection{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:650px){.atelier-refined .closet-heading{flex-wrap:wrap;gap:10px}.atelier-refined .closet-heading h1{font-size:26px}.atelier-refined .closet-heading .button{font-size:10px;padding:6px 8px}.atelier-refined .atelier-main{padding-top:15px}}
+
+/* DayWear: clothing first, with a restrained, tactile interface. */
+.app.variant-A{
+ --page:#faf9f6;--surface:#f0efeb;--raised:#fffefa;--ink:#292a27;
+ --muted:#73746d;--line:#e6e5df;--accent:#303c34;--accent-soft:#e6ebe5;
+ --field:#f1f0ec;--on-accent:#fffefa;
+}
+.app.variant-A[data-theme=dark]{
+ --page:#20221f;--surface:#292c28;--raised:#30342e;--ink:#f0f0e9;
+ --muted:#b0b4aa;--line:#3a3e37;--accent:#d0ddca;--accent-soft:#394336;
+ --field:#292d27;--on-accent:#20271e;
+}
+.app.variant-A .button{border-radius:3px;box-shadow:none;font-size:12px;font-weight:500;min-height:36px;transition:background 160ms ease,border-color 160ms ease,opacity 160ms ease}
+.app.variant-A .button:not(.primary){border-color:transparent;background:var(--surface)}
+.app.variant-A .button:not(.primary):hover{background:color-mix(in srgb,var(--ink) 9%,var(--page))}
+.app.variant-A .button.primary:hover{filter:none;opacity:.88}
+.app.variant-A .icon-button{border-radius:3px}
+.app.variant-A .modal{border-radius:6px;border-color:var(--line)}
+.app.variant-A .modal>header>h2{font-family:'DM Sans',Arial,sans-serif;font-size:19px;letter-spacing:-.4px;font-weight:500}
+.app.variant-A .modal>header{padding:18px 22px}
+.app.variant-A .modal-body{padding:22px}
+.app.variant-A .product-title{font-family:'DM Sans',Arial,sans-serif;font-size:25px;letter-spacing:-.6px;font-weight:500}
+.atelier-refined .atelier-header{height:64px;padding-inline:28px;background:var(--page);border-bottom-color:var(--line)}
+.atelier-refined .brand{font-size:35px;letter-spacing:-1.5px}
+.atelier-refined .top-actions{gap:7px}
+.atelier-refined .demo-mark{border:0;border-radius:0;font-size:10px;padding-inline:6px;color:var(--muted)}
+.atelier-refined .atelier-body{min-height:calc(100dvh - 64px)}
+.atelier-refined .atelier-nav{background:var(--page);padding:24px 14px 24px 18px;min-height:calc(100dvh - 64px);border-right-color:var(--line)}
+.atelier-refined .wardrobe-nav-heading{margin-bottom:14px}
+.atelier-refined .wardrobe-nav-heading .eyebrow{font-size:11px;letter-spacing:0;text-transform:none;font-weight:500}
+.atelier-refined .wardrobe-nav-content{min-width:125px}
+.atelier-refined .categories{gap:3px}
+.atelier-refined .categories button{color:var(--muted);font-size:12px;font-weight:400;border-radius:3px}
+.atelier-refined .categories button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:500}
+.atelier-refined .categories button:hover{color:var(--ink)}
+.atelier-refined .category-group>button{min-height:37px;padding:9px 10px}
+.atelier-refined .category-group>button[aria-expanded=true]{font-weight:500}
+.atelier-refined .category-subtypes{margin-left:17px;padding-left:8px;border-left-color:var(--line)}
+.atelier-refined .category-subtypes button{font-size:11px;min-height:32px;padding-inline:8px}
+.atelier-refined .categories small{font-size:10px;opacity:.8}
+.atelier-refined .nav-collection{margin-top:22px;padding-top:16px}
+.atelier-refined .nav-collection>button{font-size:12px;padding:10px;border-radius:3px;color:var(--muted)}
+.atelier-refined .nav-collection>button:hover{color:var(--ink)}
+.atelier-refined .atelier-main{padding:24px 28px 28px}
+.atelier-refined .closet-heading{margin-bottom:12px;gap:12px;min-height:36px}
+.atelier-refined .closet-title{display:flex;align-items:center;gap:10px;min-width:0}
+.atelier-refined .closet-heading h1{font-family:'DM Sans',Arial,sans-serif;font-size:22px;letter-spacing:-.6px;font-weight:500;line-height:1.2}
+.atelier-refined .closet-title .result-count{font-size:11px;line-height:1;min-width:24px;padding:5px 6px;border-radius:3px;background:var(--surface);text-align:center;flex-shrink:0;margin:0;font-variant-numeric:tabular-nums}
+.atelier-refined .closet-heading .button{min-height:34px;padding:7px 10px;font-size:11px;gap:6px}
+.atelier-refined .closet-toolbar{border:0;margin-bottom:12px;padding:0;min-height:32px}
+.atelier-refined .closet-toolbar .search-field{max-width:100%;padding:0 10px;background:var(--surface);border-radius:3px;min-height:34px}
+.atelier-refined .search-field input{font-size:11px;padding-block:8px}
+.atelier-refined .garment-grid{padding-top:0;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:15px 18px}
+.atelier-refined .garment-card{border-radius:3px}
+.atelier-refined .garment-open img{height:clamp(150px,15vw,210px);padding:14px 8px 5px}
+.atelier-refined .garment-card:hover .garment-open img{transform:translateY(-3px)}
+.atelier-refined .garment-name{font-size:11px;margin-top:7px;letter-spacing:-.1px}
+.atelier-refined .garment-meta{font-size:10px;line-height:1.4}
+.atelier-refined .garment-add{width:27px;height:27px;right:3px;top:6px;border-color:var(--line);border-radius:50%}
+.atelier-refined .garment-card.is-selected .garment-add{border-color:var(--accent)}
+.atelier-refined .fitting-resize-handle{height:calc(100dvh - 64px)}
+.atelier-refined .fitting-resize-handle>span{width:3px;height:26px;opacity:.25}
+.atelier-refined .fitting-room.preview-panel{padding-top:24px}
+.atelier-refined .fitting-room .eyebrow{font-size:12px;letter-spacing:0;text-transform:none;font-weight:500}
+.atelier-refined .fitting-room .selection-heading{border-color:var(--line)}
+@media(max-width:1190px){
+ .atelier-refined .atelier-main{padding-inline:20px}
+ .atelier-refined .garment-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+ .atelier-refined .garment-open img{height:160px}
+ .atelier-refined .closet-heading{flex-wrap:wrap}
+ .atelier-refined .closet-heading h1{font-size:21px}
+}
+@media(max-width:900px){
+ .atelier-refined .atelier-nav{padding-inline:13px}
+ .atelier-refined .closet-heading .add-actions{flex-wrap:wrap}
+}
+@media(max-width:650px){
+ .atelier-refined .atelier-header{height:58px;padding-inline:17px}
+ .atelier-refined .brand{font-size:31px}
+ .atelier-refined .top-actions{gap:2px}
+ .atelier-refined .atelier-nav{padding-top:18px;padding-inline:10px;min-height:calc(100dvh - 58px)}
+ .atelier-refined .atelier-main{padding:18px 12px 12px}
+ .atelier-refined .closet-heading{gap:11px;margin-bottom:12px}
+ .atelier-refined .closet-heading h1{font-size:20px}
+ .atelier-refined .closet-title{gap:7px}
+ .atelier-refined .closet-heading .button{min-height:34px;padding-inline:9px;font-size:10px}
+ .atelier-refined .closet-toolbar{margin-bottom:10px}
+ .atelier-refined .garment-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 9px}
+ .atelier-refined .garment-open img{height:154px;padding:10px 3px 4px}
+ .atelier-refined .wardrobe-open .garment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .atelier-refined .wardrobe-open .garment-open img{height:115px}
+ .atelier-refined .garment-name{font-size:10px}
+ .atelier-refined .garment-meta{font-size:9px}
+ .atelier-refined .fitting-room.preview-panel{border-radius:3px;margin-top:12px;padding:18px}
+ .app.variant-A .modal>header,.app.variant-A .modal-body{padding:17px}
+}
+@media(prefers-reduced-motion:reduce){.app.variant-A .button{transition:none}}
+
+/* Shared title row above the navigation, catalog and fitting room. */
+.atelier-refined>.wardrobe-page-heading{display:flex;align-items:center;justify-content:space-between;margin:0;padding:20px 28px 12px;min-height:66px;gap:16px}
+.atelier-refined>.wardrobe-page-heading .add-actions{margin-left:auto;display:flex;gap:8px}
+.atelier-refined .atelier-nav,.atelier-refined .atelier-main{padding-top:12px}
+.atelier-refined .wardrobe-nav-heading{height:34px;min-height:34px;margin-top:0;margin-bottom:14px}
+.atelier-refined .atelier-body,.atelier-refined .atelier-nav{min-height:calc(100dvh - 130px)}
+.atelier-refined .fitting-resize-handle{height:calc(100dvh - 130px)}
+.atelier-refined .fitting-room.preview-panel{padding-top:12px}
+@media(max-width:650px){
+ .atelier-refined>.wardrobe-page-heading{padding:16px 17px 10px;gap:10px;flex-wrap:wrap}
+ .atelier-refined>.wardrobe-page-heading .add-actions{flex-wrap:nowrap}
+ .atelier-refined .atelier-nav,.atelier-refined .atelier-main{padding-top:10px}
+ .atelier-refined .atelier-nav{min-height:calc(100dvh - 124px)}
+}
+
+/* The title belongs to the wardrobe rail; the working surfaces start immediately. */
+.atelier-refined .nav-page-title{min-height:38px;display:flex;align-items:flex-start;margin-bottom:8px;overflow:hidden}
+.atelier-refined .nav-page-title h1{font:500 18px/1.2 'DM Sans',Arial,sans-serif;letter-spacing:-.6px;white-space:nowrap}
+.atelier-refined .nav-page-title .closet-title{gap:5px}
+.atelier-refined .nav-page-title .result-count{display:none}
+.atelier-refined .atelier-nav{padding-left:18px}
+.atelier-refined .atelier-nav.is-collapsed .nav-page-title{display:none}
+.atelier-refined .closet-toolbar{display:flex;align-items:center;gap:14px}
+.atelier-refined .closet-toolbar .search-field{flex:1;min-width:80px}
+.atelier-refined .closet-toolbar .add-actions{display:flex;gap:8px;flex-shrink:0}
+.atelier-refined .closet-toolbar .button{font-size:11px;min-height:34px;padding:7px 10px}
+.atelier-refined .atelier-body,.atelier-refined .atelier-nav{min-height:calc(100dvh - 64px)}
+.atelier-refined .fitting-resize-handle{height:calc(100dvh - 64px)}
+@media(max-width:650px){
+ .atelier-refined .atelier-nav{padding-left:10px}
+ .atelier-refined .closet-toolbar{flex-wrap:wrap;gap:8px}
+ .atelier-refined .closet-toolbar .add-actions{margin-left:auto}
+ .atelier-refined .closet-toolbar .button{font-size:10px;padding-inline:8px}
+ .atelier-refined .wardrobe-open .nav-page-title h1{font-size:15px}
+}
+
+/* Desktop navigation sits one plane above the open clothing canvas. */
+@media(min-width:901px){
+ .atelier-refined .atelier-nav{position:relative;z-index:2;background:var(--raised);border-right:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:1px 0 0 color-mix(in srgb,var(--raised) 80%,transparent),10px 0 26px -20px #0005}
+ .atelier-refined .fitting-room{background:color-mix(in srgb,var(--surface) 35%,var(--page))}
+}
+.wardrobe-filters{display:flex;gap:18px;padding:8px 0 16px}
+.wardrobe-filters label{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.wardrobe-filters select{min-width:110px;max-width:180px;padding:7px;border:1px solid var(--line);border-radius:3px;background:var(--raised)}
+.active-refinements{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:12px}
+.active-refinements button{display:flex;gap:8px;align-items:center;background:var(--surface);padding:5px 8px;border-radius:3px;font-size:10px}
+.active-refinements>span{font-size:10px;color:var(--muted);margin-left:auto}
+
+.wardrobe-status-nav{display:grid;gap:2px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.wardrobe-status-nav button{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:8px 10px;font-size:12px;border-radius:3px;color:var(--muted)}
+.wardrobe-status-nav button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:500}
+.wardrobe-status-nav small{font-size:10px}
+
+/* Circular selection controls keep the same shape in every state. */
+.atelier-refined .garment-add{width:32px;height:32px;min-width:32px;min-height:32px;aspect-ratio:1;padding:0;top:6px;right:2px;border:1px solid var(--line);background:var(--raised);color:var(--ink);border-radius:50%;box-shadow:0 1px 3px #0000000a}
+.atelier-refined .garment-add svg{width:12px;height:12px;stroke-width:1.8}
+.atelier-refined .garment-card.is-selected .garment-add{color:var(--on-accent);background:var(--accent);border-color:var(--accent)}
+.atelier-refined .garment-add:hover{border-color:var(--ink)}
+
+/* A shared raised frame around the open wardrobe canvas. */
+@media(min-width:901px){
+ .atelier-refined .fitting-room.preview-panel{position:relative;z-index:2;background:var(--raised);border-left:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:-1px 0 0 color-mix(in srgb,var(--raised) 80%,transparent),-10px 0 26px -20px #0005}
+ .atelier-refined .atelier-header{position:relative;z-index:3;background:var(--raised);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 1px 0 color-mix(in srgb,var(--raised) 80%,transparent),0 10px 26px -20px #0005}
+}
+
+/* Setup stays above the same wardrobe workspace throughout. */
+.app.variant-A .onboarding-modal{width:min(590px,calc(100vw - 48px));max-height:calc(100dvh - 80px);border-radius:12px;box-shadow:0 24px 90px #0003}
+.app.variant-A .onboarding-modal::backdrop{background:#15191438;backdrop-filter:blur(2px)}
+.app.variant-A .onboarding-modal>header{padding:20px 26px}
+.app.variant-A .onboarding-modal>.modal-body{padding:20px 26px 26px}
+.onboarding-progress{display:flex;gap:6px;margin-bottom:24px}
+.onboarding-progress span{height:3px;border-radius:3px;background:var(--line);flex:1}
+.onboarding-progress span.complete{background:var(--accent)}
+.setup-welcome h2{font:400 38px/1.12 'Instrument Serif',serif;margin:14px 0 18px}
+.setup-welcome p,.setup-capture p,.setup-review>p{font-size:13px;line-height:1.6;color:var(--muted)}
+.setup-actions{display:flex;align-items:center;gap:18px;margin-top:24px;flex-wrap:wrap}
+.setup-actions .text-button,.setup-footer .text-button{font-size:11px}
+.setup-footer{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
+.setup-sample{display:flex;align-items:center;gap:20px;padding:20px;background:var(--surface);border-radius:8px;margin-top:24px}
+.setup-sample>img{width:90px;height:120px;object-fit:contain}
+.setup-sample h3{font-size:14px;font-weight:500;margin-bottom:5px}
+.setup-sample .button{margin-top:12px}
+.setup-review-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;max-height:38dvh;overflow:auto;padding:2px}
+.setup-review-grid button{position:relative;border:1px solid var(--line);border-radius:6px;padding:10px;color:var(--muted)}
+.setup-review-grid button[aria-pressed=true]{border-color:var(--accent);color:var(--ink);background:var(--surface)}
+.setup-review-grid img{height:90px;width:100%;object-fit:contain}
+.setup-review-grid span{display:block;font-size:10px;margin-top:6px}
+.setup-review-grid svg{position:absolute;top:7px;right:7px}
+.onboarding-modal .reference-dropzone{min-height:150px}

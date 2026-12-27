@@ -1,0 +1,36 @@
+Third-party notice for the Beautiful UI artifacts in this folder
+
+The .tsx artifacts, gallery.html, and references/tokens.md adapt structure,
+interaction patterns, token values, and motion timings from Beautiful UI
+(https://www.beautifului.dev, source https://github.com/slev12397/beautiful-ui),
+reviewed 2026-09-23. They were rewritten as plain React + CSS without Tailwind,
+motion, or icon packages. The upstream license follows.
+
+Not covered by this license and not reused here: the commercial
+@central-icons-react icon set used by upstream SidebarNav, third-party brand
+logos (Figma, Slack, Gmail), the demo video and desktop screenshot assets, and
+the Beautiful UI and Turbo names and branding.
+
+--------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Shane Levine
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

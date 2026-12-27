@@ -1,0 +1,16 @@
+.account-button{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:999px;padding:8px 13px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.account-settings{display:grid;gap:12px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.account-settings h3,.account-settings p{margin:0}
+.account-settings button{justify-self:start}
+.google-sign-in{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:10px 18px;border:1px solid #747775;border-radius:24px;background:#fff;color:#1f1f1f;font:500 14px Arial,sans-serif;cursor:pointer}
+.google-sign-in span{font-size:20px;font-weight:700}
+.google-sign-in:disabled{opacity:.55;cursor:not-allowed}
+.account-local-notice{font-size:12px;line-height:1.6;opacity:.75}
+.account-error{color:var(--text);font-size:13px}
+.account-button:focus-visible,.google-sign-in:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.browser-signin{min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--surface,#fafafa);color:var(--text,#222)}
+.browser-signin>.account-settings{width:min(100%,520px);gap:20px;border:0;padding:24px 0}
+.browser-signin h1{font-size:28px;line-height:1.2;letter-spacing:-.03em}
+.browser-signin p{line-height:1.6}
+.browser-signin-code{font:600 25px ui-monospace,monospace;letter-spacing:.12em}
+.browser-signin-pending{display:grid;gap:12px;padding:16px 0}

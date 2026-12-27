@@ -1,0 +1,82 @@
+/* Desktop workspace: filters on demand, with room for the garments. */
+@media(min-width:901px){
+.wardrobe-experience.atelier-refined .atelier-body{grid-template-columns:195px minmax(0,1fr) 22px var(--fitting-width);transition:grid-template-columns .28s ease}
+.wardrobe-experience.atelier-refined .atelier-body.wardrobe-closed{grid-template-columns:0 minmax(0,1fr) 22px var(--fitting-width)}
+.wardrobe-experience.atelier-refined .atelier-nav{min-width:0;overflow:hidden;padding:28px 14px;transition:opacity .2s,padding .28s;min-height:calc(100dvh - 115px)}
+.wardrobe-experience.atelier-refined .atelier-nav.is-collapsed{padding-inline:0;opacity:0;pointer-events:none;border:0}
+.wardrobe-experience .wardrobe-nav-content{min-width:160px;opacity:1;visibility:visible;transform:none}
+.wardrobe-experience .atelier-main{padding-top:20px}
+.wardrobe-experience .wardrobe-page-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 22px}
+.wardrobe-experience .closet-title{display:flex;align-items:baseline;gap:12px}
+.wardrobe-experience .closet-title h1{font-size:29px;line-height:1.1;white-space:nowrap;margin:0}
+.wardrobe-experience .closet-title .result-count{font-size:10px;color:var(--muted)}
+.wardrobe-experience .closet-toolbar{margin:0 0 18px;padding:0;display:flex;gap:12px}
+.wardrobe-experience .closet-toolbar .search-field{max-width:none}
+.wardrobe-experience .wardrobe-filters{display:grid;gap:16px;padding:20px 2px;margin-top:14px;border-top:1px solid var(--line)}
+.wardrobe-experience .wardrobe-filters label{display:grid;gap:6px;min-width:0;font-size:11px}
+.wardrobe-experience .wardrobe-filters select{width:100%;max-width:100%;padding:8px;font-size:11px}
+.wardrobe-experience .fitting-resize-handle{width:22px}
+.wardrobe-experience .fitting-resize-handle:before{left:10px}
+.wardrobe-experience .fitting-resize-handle>span{width:6px;height:56px;opacity:.55;border:2px solid var(--page);box-shadow:0 0 0 1px var(--line)}
+.wardrobe-experience .fitting-resize-handle>small{position:absolute;top:calc(50% + 45px);font-size:8px;white-space:nowrap;writing-mode:vertical-rl;color:var(--muted)}
+.wardrobe-experience .atelier-body[data-resizing=true]{transition:none}
+}
+.wardrobe-view-switch{display:flex;border:1px solid var(--line);border-radius:20px;padding:3px;flex-shrink:0}
+.wardrobe-view-switch button{font-size:10px;padding:7px 11px;border-radius:16px;color:var(--muted)}
+.wardrobe-view-switch button[aria-pressed=true]{background:var(--ink);color:var(--page)}
+.fit-size-control{display:flex;align-items:center;gap:9px;margin:12px 0;font-size:10px;color:var(--muted)}
+.fit-size-control input{min-width:0;flex:1;accent-color:var(--accent)}
+.fit-size-control output{font-variant-numeric:tabular-nums;width:33px;text-align:right}
+.fit-composition .fit-composition-slot>img{scale:var(--piece-scale,1);transition:scale .18s ease}
+.closet-rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:32px 16px;padding:24px 4px;position:relative}
+.closet-piece{position:relative;text-align:center;min-width:0}
+.closet-piece:before{content:'';position:absolute;top:8px;left:-8px;right:-8px;height:3px;background:var(--line);box-shadow:0 2px 3px #0001}
+.closet-piece>svg{position:relative;display:block;margin:0 auto -8px;color:var(--muted);z-index:1}
+.closet-piece-image{width:100%;height:240px;display:block;position:relative;transform-origin:50% 0;transition:rotate .4s ease}
+.closet-piece:hover .closet-piece-image{rotate:-1deg}
+.closet-piece-image img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(2px 9px 6px #0000000c)}
+.closet-piece-image>span{position:absolute;bottom:2px;left:0;right:0;font-size:9px;color:var(--muted);opacity:0}
+.closet-piece:hover .closet-piece-image>span,.closet-piece:focus-within .closet-piece-image>span{opacity:1}
+.closet-piece-label{display:flex;text-align:left;align-items:center;gap:7px;padding:10px 2px}
+.closet-piece-label>button:first-child{text-align:left;flex:1}
+.closet-piece-label strong{display:block;font-size:11px;font-weight:500}
+.closet-piece-label small{display:block;font-size:9px;color:var(--muted);margin-top:4px}
+.closet-piece-select{height:29px;width:29px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;flex-shrink:0}
+.closet-piece-select[aria-pressed=true]{color:var(--page);background:var(--ink);border-color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.wardrobe-experience.atelier-refined .atelier-body,.wardrobe-experience.atelier-refined .atelier-nav,.fit-composition .fit-composition-slot>img,.closet-piece-image{transition:none}.closet-piece:hover .closet-piece-image{rotate:0deg}}
+@media(min-width:901px){
+.wardrobe-experience .fit-composition{--fit-unit:clamp(150px,calc(var(--fitting-width) * .46),255px);grid-template-rows:var(--fit-unit) calc(var(--fit-unit) * .93) calc(var(--fit-unit) * .47)}
+.wardrobe-experience .fit-composition.layout-editorial{grid-template-rows:var(--fit-unit) calc(var(--fit-unit) * .625) calc(var(--fit-unit) * .625)}
+.wardrobe-experience .fit-composition.layout-grid{grid-template-rows:var(--fit-unit) var(--fit-unit)}
+}
+@media(min-width:901px){.wardrobe-experience .wardrobe-page-heading{flex-wrap:wrap}.wardrobe-experience .wardrobe-page-heading .add-actions{flex-wrap:wrap}.wardrobe-experience .wardrobe-page-heading .button{font-size:10px;padding-inline:10px}}
+
+.closet-brand{display:flex;align-items:center;gap:32px;min-width:0}
+.closet-versions{display:flex;align-items:center;gap:22px}
+.closet-versions a{font-size:13px;color:var(--muted);text-decoration:none;padding:10px 0;border-bottom:2px solid transparent;white-space:nowrap}
+.closet-versions a[aria-current="page"]{color:var(--ink);border-bottom-color:currentColor;font-weight:600}
+.recording-status{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:-4px 0 18px}
+.recording-status p{font-size:13px;line-height:1.5;color:var(--muted);margin:0}
+.recording-status .button{flex-shrink:0}
+.garment-evidence{display:block;font-size:10px;color:var(--muted);margin-top:5px;letter-spacing:.02em}
+.recording-evidence{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
+@media(max-width:700px){.closet-brand{gap:18px}.closet-versions{gap:14px}.closet-versions a{font-size:12px}.atelier-header .demo-mark{display:none}.recording-status{align-items:flex-start;gap:12px}.recording-status .button{font-size:11px;padding:8px}.recording-status p{font-size:12px}}
+
+.my-closet .garment-name,.my-closet .garment-meta{opacity:1}
+.my-closet .garment-open img{height:230px;padding:0 0 10px}
+.my-closet .garment-name{font-size:12px;line-height:1.4}
+.my-closet .garment-add{opacity:1}
+@media(max-width:650px){.my-closet .garment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.my-closet .garment-open img{height:190px}}
+@media(max-width:900px){
+.atelier.atelier-refined.my-closet .atelier-body{display:flex;flex-direction:column;min-width:0}
+.atelier.atelier-refined.my-closet .atelier-nav.is-collapsed{display:none}
+.atelier.atelier-refined.my-closet .atelier-nav:not(.is-collapsed){position:relative;width:100%;max-height:none;padding:16px}
+.atelier.atelier-refined.my-closet .atelier-main{width:100%;min-width:0;padding:18px 16px}
+.atelier.atelier-refined.my-closet .wardrobe-page-heading{display:flex;flex-direction:column;align-items:stretch;gap:14px;margin-bottom:20px}
+.atelier.atelier-refined.my-closet .closet-title{display:flex;align-items:baseline;gap:10px}
+.atelier.atelier-refined.my-closet .add-actions{display:flex;flex-wrap:wrap;gap:6px}
+.atelier.atelier-refined.my-closet .add-actions .button{font-size:11px;padding:8px 10px;flex:1}
+.atelier.atelier-refined.my-closet .fitting-resize-handle{display:none}
+.atelier.atelier-refined.my-closet .fitting-room{width:calc(100% - 32px);margin:0 16px 24px}
+.atelier.atelier-refined.my-closet .garment-name,.atelier.atelier-refined.my-closet .garment-meta{white-space:normal;overflow:visible}
+}

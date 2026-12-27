@@ -1,0 +1,28 @@
+.garment-upload-intro{font-size:12px;color:var(--muted);line-height:1.65;margin-bottom:16px;max-width:560px}
+.garment-upload-photos{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.garment-upload-photo-heading{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:7px}
+.garment-upload-photo-heading>small{font-size:9px;color:var(--muted)}
+.garment-upload-target{position:relative;display:flex;height:190px;align-items:center;justify-content:center;flex-direction:column;gap:10px;border:1px dashed var(--line);border-radius:4px;background:var(--page);cursor:pointer;overflow:hidden;color:var(--muted);font-size:11px}
+.garment-upload-target:hover{border-color:var(--muted)}
+.garment-upload-target:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+.garment-upload-target>input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.garment-upload-target>img{width:100%;height:100%;object-fit:contain;padding:8px}
+.garment-upload-target.has-photo{border-style:solid}
+.garment-upload-replace{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);background:var(--raised);border:1px solid var(--line);padding:4px 9px;border-radius:3px;font-size:9px;white-space:nowrap;pointer-events:none}
+.garment-upload-remove{font-size:9px;text-decoration:underline;text-underline-offset:3px;padding:7px 0;color:var(--muted)}
+.garment-upload-formats{font-size:9px;color:var(--muted);margin:9px 0 17px}
+.garment-upload-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px 15px}
+.garment-upload-fields>label{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;font-size:10px;color:var(--ink)}
+.garment-upload-fields>label>span{color:var(--muted)}
+.garment-upload-fields input,.garment-upload-fields select{display:block;width:100%;border:1px solid var(--line);border-radius:4px;min-height:36px;padding:8px 10px;background:var(--field);font-size:11px;color:var(--ink)}
+.garment-upload-fields .garment-upload-name{grid-column:1/-1}
+.garment-upload-fields input::placeholder{color:var(--muted)}
+.garment-upload-error{font-size:10px;line-height:1.6;color:var(--ink);padding:7px 0;margin:3px 0}
+.garment-upload-submit{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:19px;padding-top:16px;border-top:1px solid var(--line)}
+.garment-upload-submit>p{font-size:9px;line-height:1.6;color:var(--muted);max-width:390px}
+.garment-upload-submit>.button{font-size:11px;flex-shrink:0}
+.garment-upload-sample{display:flex;gap:20px;justify-content:space-between;align-items:center;margin-top:20px;padding-top:17px;border-top:1px solid var(--line)}
+.garment-upload-sample strong{font-size:11px;font-weight:500}
+.garment-upload-sample p{font-size:10px;line-height:1.6;color:var(--muted);margin-top:4px}
+.garment-upload-sample>.button{font-size:10px;min-height:32px;flex-shrink:0}
+@media(max-width:650px){.garment-upload-intro{font-size:11px}.garment-upload-photos{gap:10px}.garment-upload-target{height:150px;font-size:10px}.garment-upload-photo-heading{font-size:10px}.garment-upload-photo-heading>small{font-size:8px}.garment-upload-fields{gap:11px}.garment-upload-fields input,.garment-upload-fields select{min-height:40px}.garment-upload-submit{flex-direction:column;align-items:stretch;gap:12px}.garment-upload-submit>.button{min-height:42px}.garment-upload-sample{gap:13px;align-items:flex-start}.garment-upload-sample p{font-size:9px}.garment-upload-sample>.button{font-size:9px;min-height:36px;padding-inline:8px}.garment-upload-remove{padding:9px 0}}

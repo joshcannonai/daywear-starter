@@ -1,0 +1,22 @@
+/* A saved fit keeps its photograph; its ingredients unfold alongside it. */
+.outfits-card .outfits-image-stage{border:0;border-radius:10px;background:var(--surface)}
+.outfits-card .outfits-generated-image{transition:width 280ms cubic-bezier(.2,.7,.2,1),margin-left 280ms cubic-bezier(.2,.7,.2,1);margin-left:0}
+.outfits-card .is-previewing-pieces .outfits-generated-image{width:57%;margin-left:43%;padding-inline:5px}
+.outfits-pieces-preview{position:absolute;inset:0 auto 31px 0;width:43%;display:flex;flex-direction:column;gap:8px;padding:16px 8px 14px 14px;opacity:0;transform:translateX(-12px);transition:opacity 220ms ease,transform 280ms cubic-bezier(.2,.7,.2,1);pointer-events:none;visibility:hidden}
+.is-previewing-pieces .outfits-pieces-preview{opacity:1;transform:translateX(0);visibility:visible}
+.outfits-pieces-eyebrow{font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.outfits-pieces-composition{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:9px 6px;min-height:0;flex:1;align-items:center}
+.outfits-pieces-composition>figure{margin:0;min-height:0;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px}
+.outfits-pieces-composition>figure:only-child{grid-column:1/-1}
+.outfits-pieces-composition>figure>img{width:100%;min-height:0;max-height:140px;object-fit:contain;flex:1}
+.outfits-pieces-composition figcaption{font-size:8px;line-height:1.35;color:var(--muted);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex-shrink:0}
+.outfits-card .outfits-card-heading{flex-wrap:wrap;align-items:center;gap:6px 10px}
+.outfits-card .outfits-card-heading>h3{font-size:21px;flex:1;min-width:80px}
+.outfits-card .outfits-pieces-toggle{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:transparent;border:0;border-radius:5px;padding:7px 5px;font-size:10px;color:var(--muted);min-height:32px}
+.outfits-card .outfits-pieces-toggle:hover,.outfits-card .outfits-pieces-toggle[aria-expanded=true]{color:var(--ink);background:var(--surface)}
+.outfits-card .outfits-pieces-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.outfits-card .outfits-angle-navigation>button{z-index:2;border-radius:50%;width:32px;height:32px;top:calc(50% - 16px)}
+.outfits-card .outfits-piece-names{display:none}
+@media(max-width:650px){.outfits-pieces-preview{padding:12px 5px 10px 9px}.outfits-pieces-composition{gap:6px 4px}.outfits-pieces-composition figcaption{font-size:7px}.outfits-card .outfits-download{font-size:8px}}
+@media(hover:none),(pointer:coarse){.outfits-card .outfits-pieces-toggle{min-height:44px;padding-inline:8px}.outfits-card .outfits-angle-navigation>button{min-width:44px;min-height:44px;top:calc(50% - 22px)}}
+@media(prefers-reduced-motion:reduce){.outfits-card .outfits-generated-image,.outfits-pieces-preview{transition:none}}

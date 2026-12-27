@@ -1,0 +1,693 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0802200A53E72A5A4200DAF1 /* sample-shorts.png in Resources */ = {isa = PBXBuildFile; fileRef = A38A96C8D41EBF7732BC7F30 /* sample-shorts.png */; };
+		0BD41F566C8A8040E2EB8E3D /* DayWearUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DC1208FACC67903EF68C13E /* DayWearUITests.swift */; };
+		2C623EA5F0CFD9766228D911 /* WardrobeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1E52397960B807C4654C2B7 /* WardrobeStore.swift */; };
+		2E059951381B6ACDB8B5A010 /* FormEdit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03B29CDD60561639A222A7C7 /* FormEdit.swift */; };
+		3164F2DACD5E0F525E65F651 /* GarmentImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9499B4F6927724ADF9DAE33D /* GarmentImage.swift */; };
+		410FE10654EE33DD4078C930 /* CoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BB95B22A9A9B2449457C3DD /* CoreTests.swift */; };
+		48DB80E7DA7B4F9861B9F453 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8BC6767A5AD0CABF4DC8DE25 /* Assets.xcassets */; };
+		4CF2E96DF7A354BFACD67E01 /* DayWearApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 197E109962721AF85DA89F3E /* DayWearApp.swift */; };
+		4D39F3C2F4342A78B2D2E476 /* AccountSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D72025E99151C6648420EC /* AccountSession.swift */; };
+		62FD6F189C4D941D7566B403 /* CloudClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA75666206CF4600513D08CC /* CloudClient.swift */; };
+		783280831596870B4EEB8C68 /* CloudMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B473E873C41AC94E1EC8044B /* CloudMerge.swift */; };
+		9977621FB8DBD98B5A605C58 /* CloudClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED4C331B2044E527FAB78A55 /* CloudClientTests.swift */; };
+		9B6AEF8472C9370B536A2E91 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 67972A7F44FAB0A808FCF9CE /* GoogleService-Info.plist */; };
+		AC0016B71C90E61AE2C40FF0 /* Workspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98B21491BC938C630E08C00F /* Workspace.swift */; };
+		AD0D464D79B184CB519CEB46 /* GarmentDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 364D3DBFA294F2A831D9161A /* GarmentDetail.swift */; };
+		AEA8575430EA99E870F8D54E /* sample-shoe.png in Resources */ = {isa = PBXBuildFile; fileRef = D993B05B958B0BC9F28A2E5D /* sample-shoe.png */; };
+		B53411C80761D7115C5D3B7E /* PhotoPreparation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91C237601AD704325AFF80B2 /* PhotoPreparation.swift */; };
+		C05758023F28A1EFBF3791F3 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 4A7890F44330AEB05FD396B8 /* FirebaseAuth */; };
+		CC82E7667DA62B85A6C7FD87 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = BF64530F5FB5D797323A1458 /* FirebaseCore */; };
+		D58DD09CDFFFE6543F56D418 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 72AF3A0127C9659970B01CFF /* GoogleSignIn */; };
+		E775ADE84ACDEB87962D3B87 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87D13C20F7E68707AC430537 /* Models.swift */; };
+		E80D18D82A4B57EBCDAE0F71 /* sample-tee.png in Resources */ = {isa = PBXBuildFile; fileRef = 596542B25D5BEEBB4FF8BEAF /* sample-tee.png */; };
+		EE89774154C3B45776F7E8DE /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FD7222470EED4E12BC7BCAD /* Theme.swift */; };
+		F244B59731A52EA2EABAB264 /* ImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 461E40999263CD8FDEA7C3D3 /* ImportView.swift */; };
+		F67AC887AFDAE6FA5ECF6C77 /* Fits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85ADAB977A8899B490F4E1E9 /* Fits.swift */; };
+		FD5DC041B35B2E700DECF1C4 /* AccountCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = F99401CAC5071C53FABD9BA7 /* AccountCache.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		09F535854822FA63318DAAE3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4E4AC79752F6410915D65962 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 888CFB41925AE19C910C11DB;
+			remoteInfo = DayWear;
+		};
+		6F4212E5B332EC39CA8B7DEA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4E4AC79752F6410915D65962 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 888CFB41925AE19C910C11DB;
+			remoteInfo = DayWear;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		03B29CDD60561639A222A7C7 /* FormEdit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormEdit.swift; sourceTree = "<group>"; };
+		197E109962721AF85DA89F3E /* DayWearApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayWearApp.swift; sourceTree = "<group>"; };
+		1FD7222470EED4E12BC7BCAD /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		364D3DBFA294F2A831D9161A /* GarmentDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarmentDetail.swift; sourceTree = "<group>"; };
+		461E40999263CD8FDEA7C3D3 /* ImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportView.swift; sourceTree = "<group>"; };
+		596542B25D5BEEBB4FF8BEAF /* sample-tee.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "sample-tee.png"; sourceTree = "<group>"; };
+		64D72025E99151C6648420EC /* AccountSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSession.swift; sourceTree = "<group>"; };
+		67972A7F44FAB0A808FCF9CE /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		7BB95B22A9A9B2449457C3DD /* CoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreTests.swift; sourceTree = "<group>"; };
+		7DC1208FACC67903EF68C13E /* DayWearUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayWearUITests.swift; sourceTree = "<group>"; };
+		85ADAB977A8899B490F4E1E9 /* Fits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fits.swift; sourceTree = "<group>"; };
+		87D13C20F7E68707AC430537 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		8BC6767A5AD0CABF4DC8DE25 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		91C237601AD704325AFF80B2 /* PhotoPreparation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoPreparation.swift; sourceTree = "<group>"; };
+		935BE2EA205577E4FCABF0A3 /* DayWearTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DayWearTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9499B4F6927724ADF9DAE33D /* GarmentImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarmentImage.swift; sourceTree = "<group>"; };
+		98B21491BC938C630E08C00F /* Workspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workspace.swift; sourceTree = "<group>"; };
+		A38A96C8D41EBF7732BC7F30 /* sample-shorts.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "sample-shorts.png"; sourceTree = "<group>"; };
+		B473E873C41AC94E1EC8044B /* CloudMerge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudMerge.swift; sourceTree = "<group>"; };
+		BBA27D43F73A2BD1329A4838 /* DayWear.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DayWear.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D1E52397960B807C4654C2B7 /* WardrobeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WardrobeStore.swift; sourceTree = "<group>"; };
+		D993B05B958B0BC9F28A2E5D /* sample-shoe.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "sample-shoe.png"; sourceTree = "<group>"; };
+		E48C45F0A2EF55F5ED1894A3 /* DayWearUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DayWearUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		EA75666206CF4600513D08CC /* CloudClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudClient.swift; sourceTree = "<group>"; };
+		ED4C331B2044E527FAB78A55 /* CloudClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudClientTests.swift; sourceTree = "<group>"; };
+		F99401CAC5071C53FABD9BA7 /* AccountCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountCache.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D3315291496A94ED4061DA4F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C05758023F28A1EFBF3791F3 /* FirebaseAuth in Frameworks */,
+				CC82E7667DA62B85A6C7FD87 /* FirebaseCore in Frameworks */,
+				D58DD09CDFFFE6543F56D418 /* GoogleSignIn in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		03FFE4E3A3ECB103F21F6744 /* DayWearUITests */ = {
+			isa = PBXGroup;
+			children = (
+				7DC1208FACC67903EF68C13E /* DayWearUITests.swift */,
+			);
+			path = DayWearUITests;
+			sourceTree = "<group>";
+		};
+		7C98F43B6F4D258E33F7331E /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				85ADAB977A8899B490F4E1E9 /* Fits.swift */,
+				364D3DBFA294F2A831D9161A /* GarmentDetail.swift */,
+				9499B4F6927724ADF9DAE33D /* GarmentImage.swift */,
+				461E40999263CD8FDEA7C3D3 /* ImportView.swift */,
+				1FD7222470EED4E12BC7BCAD /* Theme.swift */,
+				98B21491BC938C630E08C00F /* Workspace.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		849178CF6438E14B28AC7267 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				8BC6767A5AD0CABF4DC8DE25 /* Assets.xcassets */,
+				67972A7F44FAB0A808FCF9CE /* GoogleService-Info.plist */,
+				BE15E54D9E65640866E4D40E /* Sample */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		8805AD2A9D1A68859466DE99 /* DayWear */ = {
+			isa = PBXGroup;
+			children = (
+				64D72025E99151C6648420EC /* AccountSession.swift */,
+				197E109962721AF85DA89F3E /* DayWearApp.swift */,
+				D1E52397960B807C4654C2B7 /* WardrobeStore.swift */,
+				98071774724483842ACAC951 /* Core */,
+				849178CF6438E14B28AC7267 /* Resources */,
+				7C98F43B6F4D258E33F7331E /* Views */,
+			);
+			path = DayWear;
+			sourceTree = "<group>";
+		};
+		98071774724483842ACAC951 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				F99401CAC5071C53FABD9BA7 /* AccountCache.swift */,
+				EA75666206CF4600513D08CC /* CloudClient.swift */,
+				B473E873C41AC94E1EC8044B /* CloudMerge.swift */,
+				03B29CDD60561639A222A7C7 /* FormEdit.swift */,
+				87D13C20F7E68707AC430537 /* Models.swift */,
+				91C237601AD704325AFF80B2 /* PhotoPreparation.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		BE15E54D9E65640866E4D40E /* Sample */ = {
+			isa = PBXGroup;
+			children = (
+				D993B05B958B0BC9F28A2E5D /* sample-shoe.png */,
+				A38A96C8D41EBF7732BC7F30 /* sample-shorts.png */,
+				596542B25D5BEEBB4FF8BEAF /* sample-tee.png */,
+			);
+			path = Sample;
+			sourceTree = "<group>";
+		};
+		D38B3FA5C18A59F232D6319D /* DayWearTests */ = {
+			isa = PBXGroup;
+			children = (
+				ED4C331B2044E527FAB78A55 /* CloudClientTests.swift */,
+				7BB95B22A9A9B2449457C3DD /* CoreTests.swift */,
+			);
+			path = DayWearTests;
+			sourceTree = "<group>";
+		};
+		D794092231530DBC3CF18DE4 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BBA27D43F73A2BD1329A4838 /* DayWear.app */,
+				935BE2EA205577E4FCABF0A3 /* DayWearTests.xctest */,
+				E48C45F0A2EF55F5ED1894A3 /* DayWearUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E0047930F87CEB725132B5FA = {
+			isa = PBXGroup;
+			children = (
+				8805AD2A9D1A68859466DE99 /* DayWear */,
+				D38B3FA5C18A59F232D6319D /* DayWearTests */,
+				03FFE4E3A3ECB103F21F6744 /* DayWearUITests */,
+				D794092231530DBC3CF18DE4 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		61D37997B84FC95E5750C992 /* DayWearTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3650683941D1D528819D5132 /* Build configuration list for PBXNativeTarget "DayWearTests" */;
+			buildPhases = (
+				8DBC903964284DB4C755D2CE /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				81C9E5954B65BEA389C5AF82 /* PBXTargetDependency */,
+			);
+			name = DayWearTests;
+			packageProductDependencies = (
+			);
+			productName = DayWearTests;
+			productReference = 935BE2EA205577E4FCABF0A3 /* DayWearTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		888CFB41925AE19C910C11DB /* DayWear */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B4908D85510E16C21CF38EE1 /* Build configuration list for PBXNativeTarget "DayWear" */;
+			buildPhases = (
+				43ABA6DE84AD4523B0C6D0E0 /* Sources */,
+				953B4BA00ED62A0C7D544E97 /* Resources */,
+				D3315291496A94ED4061DA4F /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DayWear;
+			packageProductDependencies = (
+				4A7890F44330AEB05FD396B8 /* FirebaseAuth */,
+				BF64530F5FB5D797323A1458 /* FirebaseCore */,
+				72AF3A0127C9659970B01CFF /* GoogleSignIn */,
+			);
+			productName = DayWear;
+			productReference = BBA27D43F73A2BD1329A4838 /* DayWear.app */;
+			productType = "com.apple.product-type.application";
+		};
+		FE7EA5E7D50AEE03BB26019C /* DayWearUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB77590B6233BCD274BE28DC /* Build configuration list for PBXNativeTarget "DayWearUITests" */;
+			buildPhases = (
+				C664408521158716A32840C4 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F08C72F990ECCB82C51D5277 /* PBXTargetDependency */,
+			);
+			name = DayWearUITests;
+			packageProductDependencies = (
+			);
+			productName = DayWearUITests;
+			productReference = E48C45F0A2EF55F5ED1894A3 /* DayWearUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4E4AC79752F6410915D65962 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					61D37997B84FC95E5750C992 = {
+						DevelopmentTeam = "$(DAYWEAR_TEAM_ID)";
+						ProvisioningStyle = Automatic;
+					};
+					888CFB41925AE19C910C11DB = {
+						DevelopmentTeam = "$(DAYWEAR_TEAM_ID)";
+						ProvisioningStyle = Automatic;
+					};
+					FE7EA5E7D50AEE03BB26019C = {
+						DevelopmentTeam = "$(DAYWEAR_TEAM_ID)";
+						ProvisioningStyle = Automatic;
+						TestTargetID = 888CFB41925AE19C910C11DB;
+					};
+				};
+			};
+			buildConfigurationList = 71286C606240FB95CDEF1CC1 /* Build configuration list for PBXProject "DayWear" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = E0047930F87CEB725132B5FA;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				28D1B200D2DFBB3C357C15CD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				188066D40788EA7F912649A9 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D794092231530DBC3CF18DE4 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				888CFB41925AE19C910C11DB /* DayWear */,
+				61D37997B84FC95E5750C992 /* DayWearTests */,
+				FE7EA5E7D50AEE03BB26019C /* DayWearUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		953B4BA00ED62A0C7D544E97 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				48DB80E7DA7B4F9861B9F453 /* Assets.xcassets in Resources */,
+				9B6AEF8472C9370B536A2E91 /* GoogleService-Info.plist in Resources */,
+				AEA8575430EA99E870F8D54E /* sample-shoe.png in Resources */,
+				0802200A53E72A5A4200DAF1 /* sample-shorts.png in Resources */,
+				E80D18D82A4B57EBCDAE0F71 /* sample-tee.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		43ABA6DE84AD4523B0C6D0E0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FD5DC041B35B2E700DECF1C4 /* AccountCache.swift in Sources */,
+				4D39F3C2F4342A78B2D2E476 /* AccountSession.swift in Sources */,
+				62FD6F189C4D941D7566B403 /* CloudClient.swift in Sources */,
+				783280831596870B4EEB8C68 /* CloudMerge.swift in Sources */,
+				4CF2E96DF7A354BFACD67E01 /* DayWearApp.swift in Sources */,
+				F67AC887AFDAE6FA5ECF6C77 /* Fits.swift in Sources */,
+				2E059951381B6ACDB8B5A010 /* FormEdit.swift in Sources */,
+				AD0D464D79B184CB519CEB46 /* GarmentDetail.swift in Sources */,
+				3164F2DACD5E0F525E65F651 /* GarmentImage.swift in Sources */,
+				F244B59731A52EA2EABAB264 /* ImportView.swift in Sources */,
+				E775ADE84ACDEB87962D3B87 /* Models.swift in Sources */,
+				B53411C80761D7115C5D3B7E /* PhotoPreparation.swift in Sources */,
+				EE89774154C3B45776F7E8DE /* Theme.swift in Sources */,
+				2C623EA5F0CFD9766228D911 /* WardrobeStore.swift in Sources */,
+				AC0016B71C90E61AE2C40FF0 /* Workspace.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8DBC903964284DB4C755D2CE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9977621FB8DBD98B5A605C58 /* CloudClientTests.swift in Sources */,
+				410FE10654EE33DD4078C930 /* CoreTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C664408521158716A32840C4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0BD41F566C8A8040E2EB8E3D /* DayWearUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		81C9E5954B65BEA389C5AF82 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 888CFB41925AE19C910C11DB /* DayWear */;
+			targetProxy = 6F4212E5B332EC39CA8B7DEA /* PBXContainerItemProxy */;
+		};
+		F08C72F990ECCB82C51D5277 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 888CFB41925AE19C910C11DB /* DayWear */;
+			targetProxy = 09F535854822FA63318DAAE3 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1BB50697EAC2EACA9B05B1AD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "$(DAYWEAR_TEAM_ID)";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		414932F1FF4BC6E1270D5225 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ai.cannon.daywear.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = DayWear;
+			};
+			name = Debug;
+		};
+		825D74E44A378120F0E2156F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = DayWear/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ai.cannon.daywear;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		94858DD956EA3AAB7260A582 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = DayWear/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ai.cannon.daywear;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E429A7494502E8D4FA03B06D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ai.cannon.daywear.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DayWear.app/DayWear";
+			};
+			name = Release;
+		};
+		E5CAE0A40B43AEE32EEAB22D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ai.cannon.daywear.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DayWear.app/DayWear";
+			};
+			name = Debug;
+		};
+		F18A3588F6BE377750A36220 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "$(DAYWEAR_TEAM_ID)";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		FEA63F235D11AC0263B0ACED /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ai.cannon.daywear.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = DayWear;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3650683941D1D528819D5132 /* Build configuration list for PBXNativeTarget "DayWearTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E5CAE0A40B43AEE32EEAB22D /* Debug */,
+				E429A7494502E8D4FA03B06D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		71286C606240FB95CDEF1CC1 /* Build configuration list for PBXProject "DayWear" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F18A3588F6BE377750A36220 /* Debug */,
+				1BB50697EAC2EACA9B05B1AD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B4908D85510E16C21CF38EE1 /* Build configuration list for PBXNativeTarget "DayWear" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				94858DD956EA3AAB7260A582 /* Debug */,
+				825D74E44A378120F0E2156F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BB77590B6233BCD274BE28DC /* Build configuration list for PBXNativeTarget "DayWearUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				414932F1FF4BC6E1270D5225 /* Debug */,
+				FEA63F235D11AC0263B0ACED /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		188066D40788EA7F912649A9 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 9.0.0;
+			};
+		};
+		28D1B200D2DFBB3C357C15CD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4A7890F44330AEB05FD396B8 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 28D1B200D2DFBB3C357C15CD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		72AF3A0127C9659970B01CFF /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 188066D40788EA7F912649A9 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
+		BF64530F5FB5D797323A1458 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 28D1B200D2DFBB3C357C15CD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4E4AC79752F6410915D65962 /* Project object */;
+}

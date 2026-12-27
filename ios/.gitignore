@@ -1,0 +1,6 @@
+.build/
+build/
+DerivedData/
+**/xcuserdata/
+DayWear/Resources/GoogleService-Info.plist
+Config.local.xcconfig

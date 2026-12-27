@@ -1,0 +1,98 @@
+.fitting-room .fit-title{font:500 18px/1.2 'DM Sans',sans-serif;letter-spacing:-.5px}
+.fitting-room .section-line{align-items:center;margin-bottom:16px}
+.fitting-room .selection-heading h3{font:500 12px/1.4 'DM Sans',sans-serif}
+.fitting-room .fit-reference-link{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);padding:10px 0;text-decoration:underline;text-underline-offset:3px}
+.fitting-room .fit-reference-link:hover{color:var(--ink)}
+.fitting-room .fit-generation-details{font-size:10px;color:var(--muted);margin-top:12px;line-height:1.6}
+.fit-generation-details summary{cursor:pointer;width:fit-content}
+.fit-generation-details p{padding-top:6px;max-width:34em}
+.fitting-room .fitting-explanation{font-size:10px;line-height:1.5;margin:8px 0 18px}
+.fitting-room .selected-pieces>button{border-radius:3px;box-shadow:none}
+.fitting-room .fitting-actions>.button{min-height:42px;font-size:12px}
+.fitting-room .fitting-generation-cost{text-align:center;margin-top:8px}
+.fitting-room .rotation-control{padding-top:12px}
+.fitting-room .rotation-endpoints{display:none}
+
+/* Selected pieces form a flat lay before a generated image exists. */
+.fit-composition{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:150px 140px 70px;gap:6px;padding:15px 10px 20px;background:color-mix(in srgb,var(--surface) 42%,var(--page));border:1px solid color-mix(in srgb,var(--line) 65%,transparent);border-radius:8px;min-width:0}
+.fit-composition-slot{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;border-radius:4px}
+.fit-composition-slot.slot-top{grid-column:1;grid-row:1}
+.fit-composition-slot.slot-layer{grid-column:2;grid-row:1}
+.fit-composition-slot.slot-bottoms{grid-column:1/3;grid-row:2}
+.fit-composition-slot.slot-shoes{grid-column:1/3;grid-row:3}
+.fit-composition-slot img{display:block;width:100%;height:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;filter:drop-shadow(0 5px 4px #0000000a);animation:fit-piece-arrive .25s ease-out}
+.fit-composition-slot.slot-bottoms img{max-width:68%}
+.fit-composition-slot.slot-shoes img{max-width:66%}
+.fit-slot-label{font-size:10px;color:var(--muted);opacity:.6;text-align:center;border:1px dashed var(--line);border-radius:50%;width:74px;height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.slot-shoes .fit-slot-label{height:48px;width:100px;border-radius:30px}
+.fit-slot-label small{font-size:8px;opacity:.7}
+.fit-composition-caption{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:9px;line-height:1.4;color:var(--muted);padding:3px 15px;opacity:0;transition:opacity .15s;background:color-mix(in srgb,var(--page) 85%,transparent)}
+.fit-composition-slot:hover .fit-composition-caption,.fit-composition-slot:focus-within .fit-composition-caption{opacity:1}
+/* The whole piece is the removal target; the prompt appears on hover or focus. */
+.fit-composition-slot.is-filled img{transition:filter .18s,opacity .18s}
+.fit-composition-slot.is-filled:hover img,.fit-composition-slot.is-filled:focus-within img{filter:grayscale(1);opacity:.4}
+.fit-piece-remove{position:absolute;inset:0;z-index:1;display:grid;place-items:center;width:100%;height:100%;border:0;border-radius:5px;background:transparent;color:var(--ink);cursor:pointer}
+.fit-piece-remove span{opacity:0;padding:8px 12px;border-radius:5px;background:var(--raised);box-shadow:0 2px 12px #00000012;font-size:11px;transition:opacity .18s}
+.fit-piece-remove:hover span,.fit-piece-remove:focus-visible span{opacity:1}
+.fit-piece-remove:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.fit-remove-dialog{max-width:400px}
+.fit-remove-dialog p{font-size:13px;line-height:1.6;color:var(--muted)}
+.fit-remove-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+@media(prefers-reduced-motion:reduce){.fit-composition-slot.is-filled img,.fit-piece-remove span{transition:none}}
+.fit-composition-invitation{position:absolute;bottom:9px;left:0;right:0;text-align:center;font-size:10px;color:var(--muted)}
+.fit-composition.is-empty{padding-bottom:34px}
+.fitting-room .fit-reference-card{display:flex;align-items:center;gap:10px;width:100%;padding:12px 0;margin:5px 0 8px;text-align:left;border-bottom:1px solid var(--line)}
+.fit-reference-thumbnail{width:35px;height:44px;flex-shrink:0;overflow:hidden;border-radius:3px;background:var(--surface);display:grid;place-items:center}
+.fit-reference-thumbnail img{width:100%;height:100%;object-fit:cover;object-position:top}
+.fit-reference-thumbnail .person{height:65px!important;width:34px!important;max-height:none!important;margin:0!important;align-self:start}
+.fit-reference-card>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:4px}
+.fit-reference-card strong{font-size:11px;font-weight:500}
+.fit-reference-card small{font-size:10px;color:var(--muted)}
+.fit-reference-card:hover strong{ text-decoration:underline;text-underline-offset:3px }
+[data-theme=dark] .fit-composition-slot img{mix-blend-mode:normal;border-radius:3px}
+@keyframes fit-piece-arrive{from{opacity:0;transform:translateY(5px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.fit-composition-slot img{animation:none}}
+
+/* Arrangement choices keep the original flat lay as the default. */
+.fit-layout-options{display:flex;gap:3px;margin:0 0 10px;padding:3px;border:1px solid var(--line);border-radius:7px;width:fit-content;background:var(--surface)}
+.fit-layout-options button{font-size:10px;line-height:1.4;padding:5px 10px;border-radius:4px;color:var(--muted);transition:background .18s,color .18s,box-shadow .18s}
+.fit-layout-options button[aria-pressed=true]{background:var(--raised);color:var(--ink);box-shadow:0 1px 3px #00000012}
+.fit-layout-options button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.fit-composition.layout-editorial{grid-template-columns:1.1fr 1fr;grid-template-rows:160px 100px 100px;gap:2px;padding:18px 14px 22px}
+.layout-editorial .slot-top{grid-column:1;grid-row:1}
+.layout-editorial .slot-layer{grid-column:2;grid-row:1}
+.layout-editorial .slot-bottoms{grid-column:1;grid-row:2/4}
+.layout-editorial .slot-shoes{grid-column:2;grid-row:2/4}
+.layout-editorial .slot-top img{transform:rotate(-7deg)}
+.layout-editorial .slot-layer img{transform:rotate(6deg)}
+.layout-editorial .slot-bottoms img{max-width:100%;transform:rotate(-5deg)}
+.layout-editorial .slot-shoes img{max-width:100%;transform:rotate(12deg)}
+.fit-composition.layout-grid{grid-template-columns:1fr 1fr;grid-template-rows:180px 180px;gap:12px;padding:12px}
+.layout-grid .slot-top{grid-column:1;grid-row:1}
+.layout-grid .slot-layer{grid-column:2;grid-row:1}
+.layout-grid .slot-bottoms{grid-column:1;grid-row:2}
+.layout-grid .slot-shoes{grid-column:2;grid-row:2}
+.layout-grid .fit-composition-slot{background:var(--page);border:1px solid color-mix(in srgb,var(--line) 45%,transparent);padding:8px;border-radius:5px}
+.layout-grid .slot-bottoms img,.layout-grid .slot-shoes img{max-width:100%}
+
+.fit-compare-actions{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.fit-compare-actions .button{font-size:12px;padding:8px 10px}.fit-comparison-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.fit-comparison-grid section{min-width:0}.fit-comparison-pieces{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:280px}.fit-comparison-pieces figure{margin:0;text-align:center}.fit-comparison-pieces img{width:100%;height:160px;object-fit:contain}.fit-comparison-pieces figcaption{font-size:12px;color:var(--muted)}.fit-comparison-grid .button{margin:6px 6px 0 0}
+
+.fit-text-action{font:inherit;font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:6px 0;cursor:pointer}.fit-text-action:disabled{opacity:.4;cursor:default}.fit-compare-actions{align-items:center;justify-content:space-between}.fit-compare-actions p{width:100%;font-size:11px;line-height:1.5;color:var(--muted);margin:0}.fit-comparison-pieces figure{padding:8px;border:1px solid transparent;border-radius:6px}.fit-comparison-pieces .is-different{border-color:var(--line);background:var(--surface)}.fit-comparison-pieces small{display:block;margin-top:4px;font-size:10px}.fit-pairings{border-top:1px solid var(--line);padding-top:16px;margin-top:12px}.fit-pairings h3{font-size:13px;font-weight:500;margin:0}.fit-pairings>p{font-size:10px;color:var(--muted);line-height:1.5;margin:5px 0 10px}.fit-pairing{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 0;border-bottom:1px solid var(--line)}.fit-pairing img{width:46px;height:54px;object-fit:contain}.fit-pairing span{flex:1;min-width:0}.fit-pairing strong{display:block;font-size:11px;font-weight:500}.fit-pairing small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.fit-pairing:hover{background:var(--surface)}.fit-pairing:focus-visible,.fit-text-action:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+.fit-daily-guide,.fit-save-note{font-size:11px;line-height:1.5;color:var(--muted);margin:8px 0}
+.fit-anchor-label{display:grid;gap:5px;font-size:11px;margin-top:10px}.fit-anchor-label select{width:100%;min-width:0;font-size:12px;padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--page);color:var(--ink)}
+.fit-pairing em{display:block;font-style:normal;font-size:10px;margin-top:6px;color:var(--ink)}
+.fit-save-pieces{display:flex;gap:12px;margin:16px 0}.fit-save-pieces img{width:70px;height:90px;object-fit:contain}
+/* Keep everyday pairing guidance within reach below the default flat lay. */
+.wardrobe-experience .fitting-room .fit-composition.layout-classic{--fit-unit:clamp(110px,calc(var(--fitting-width) * .35),200px);grid-template-rows:var(--fit-unit) calc(var(--fit-unit) * .91) calc(var(--fit-unit) * .55);padding:12px 10px;gap:6px}
+.wardrobe-experience .fitting-room .fit-composition.layout-classic.is-empty{grid-template-rows:85px 65px 48px;padding-bottom:30px}
+
+.fit-outfit-analysis{margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.fit-outfit-analysis .fit-analysis-basis{font-size:10px;line-height:1.5;color:var(--muted);margin:6px 0 12px}
+.fit-outfit-analysis h4{font-size:11px;font-weight:500;margin:12px 0 6px}
+.fit-outfit-analysis ul{padding-left:15px;margin:0;font-size:11px;line-height:1.6;color:var(--muted)}
+.fit-outfit-analysis li+li{margin-top:6px}
+
+.fit-suggestion-option{border-bottom:1px solid var(--line);padding-bottom:8px}.fit-suggestion-option .fit-pairing{border-bottom:0}.fit-suggestion-option details{font-size:11px;line-height:1.6;color:var(--muted)}.fit-suggestion-option summary{cursor:pointer;width:fit-content}.fit-suggestion-option details p{margin:8px 0;overflow-wrap:anywhere}
+
+.fit-composition .slot-accessories{grid-column:1/-1;min-height:90px;height:100px}.fit-composition .slot-accessories img{max-height:85px;width:auto;max-width:65%;object-fit:contain}

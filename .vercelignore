@@ -1,0 +1,31 @@
+.git
+node_modules
+dist
+docs
+tests
+.local
+.env*
+README.md
+PRODUCT.md
+assets/
+.runtime/
+*.daywear
+*.tsbuildinfo
+
+dist-signin/
+
+# Keep cloud/ TypeScript sources needed by the web build and API functions,
+# while excluding cloud dependencies, secrets, and build artifacts.
+cloud/node_modules
+cloud/.env*
+cloud/Dockerfile
+cloud/.dockerignore
+cloud/dist
+cloud/*.tsbuildinfo
+cloud/bun.lock
+cloud/README.md
+cloud/firestore.rules
+cloud/firestore.indexes.json
+
+# Native sources and device build outputs stay outside web uploads.
+ios/

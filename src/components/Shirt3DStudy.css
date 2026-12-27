@@ -1,0 +1,9 @@
+.shirt-study{min-width:0;border:1px solid var(--line,#dddcd6);border-radius:14px;background:var(--surface,#f7f6f2);overflow:hidden}
+.shirt-study-stage{height:420px;position:relative;touch-action:none;cursor:grab;background:radial-gradient(ellipse at 50% 40%,#fbfaf6 0%,#eeede7 100%)}
+.shirt-study-stage.is-dragging{cursor:grabbing}.shirt-study-stage canvas{display:block;width:100%;height:100%}
+.shirt-study-hint{position:absolute;top:13px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:.03em;color:#77796e;pointer-events:none}
+.shirt-study-controls{display:flex;align-items:center;gap:18px;padding:15px 18px;border-top:1px solid var(--line,#dddcd6)}
+.shirt-study-controls label{display:grid;gap:6px;font-size:11px;flex:1;min-width:0;color:var(--muted,#6a6c63)}
+.shirt-study-controls input{width:100%;accent-color:#364b40;height:14px;cursor:ew-resize}
+.shirt-study-controls button{font-size:11px;white-space:nowrap;border:1px solid var(--line,#d2d4cc);border-radius:20px;background:transparent;color:inherit;padding:8px 10px;cursor:pointer}
+.shirt-study-controls button:hover{background:#80808012}.shirt-study-note{margin:0;padding:0 18px 15px;font-size:11px;color:var(--muted,#72756b)}

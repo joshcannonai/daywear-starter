@@ -1,0 +1,9 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "wardrobes", "fieldPath": "document", "indexes": [] },
+    { "collectionGroup": "daywearAuthHandoffs", "fieldPath": "ciphertext", "indexes": [] },
+    { "collectionGroup": "daywearAuthHandoffs", "fieldPath": "nonce", "indexes": [] },
+    { "collectionGroup": "daywearAuthHandoffs", "fieldPath": "uid", "indexes": [] }
+  ]
+}

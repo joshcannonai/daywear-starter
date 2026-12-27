@@ -1,0 +1,104 @@
+[
+  {
+    "file": "/demo/hoodie.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "6800666c8646f549f9351e883b4646ec4545009236914fc90b276d2de319fb3c",
+    "bytes": 1642475
+  },
+  {
+    "file": "/demo/black-shoes.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "643e4ef793c886d9e7d12d318a5848183f4f77f7234675bbdfc7a2f40235c645",
+    "bytes": 1177482
+  },
+  {
+    "file": "/demo/white-shoes.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "4c37f6dc38bcfdf2c6adb605d89dac860838037339a7f78d357d83692c97972f",
+    "bytes": 1261291
+  },
+  {
+    "file": "/demo/cream-knit.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "8c4938ade8a75e7f54747ae763fa16e54cc83ee30a1477297aa83fb9bf86f882",
+    "bytes": 1698109
+  },
+  {
+    "file": "/demo/blue-tee.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "ef1d21dfd42c47c84effa22bc059e6d5487847cee2d6b8f0aa93f592b7a7422d",
+    "bytes": 1505761
+  },
+  {
+    "file": "/demo/charcoal-tee.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "77912fafc4f70edc20165184dc5e84705f1d5c96c0e1703d7a9f38b2b5ad83b3",
+    "bytes": 1396681
+  },
+  {
+    "file": "/demo/white-tee.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "c1f77fdeee28291a206025c20161542afc73ea77a255137de9ee45b00486dfd3",
+    "bytes": 1015847
+  },
+  {
+    "file": "/demo/gray-joggers.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "cbd0a098139aea29f8412be0037b57b4f4c6f78151f38d65248708d32f739b1f",
+    "bytes": 1271155
+  },
+  {
+    "file": "/demo/black-joggers.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "63f6fc8131bbe625ceceb632cdc88dbf92fef69c31af20f52b2dab6f39ed34c2",
+    "bytes": 796924
+  },
+  {
+    "file": "/demo/cargo.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "804adc1d67464f99a8fda85044ab86aee0b44e05cc78b8241f2e6e58544e1fe4",
+    "bytes": 820729
+  },
+  {
+    "file": "/demo/jeans.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "98e8846cf3841b812e8ae24bf2e1e6b5b737a9b75ff9864adb5310650c229128",
+    "bytes": 1474157
+  },
+  {
+    "file": "/demo/tan-trousers.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "45f7647693300373c5d8ae55e9c63c0440ab7b21f820d42789bb2433f23ede31",
+    "bytes": 994164
+  },
+  {
+    "file": "/demo/print-shirt.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "cf1e8da6eef1503b722626a160b8222168f4583d7a152c58b5d55ea7cd47cf6f",
+    "bytes": 1636985
+  },
+  {
+    "file": "/demo/polo.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "d64024e5677bf4616044d12490e787f8eab713ae7c84cdf072ec2c10a5e1b108",
+    "bytes": 1045052
+  },
+  {
+    "file": "/demo/shorts.png",
+    "source": "AI-prepared clothing-only demonstration image",
+    "sha256": "00e7c7ad9e4864c39f41cbac1c8d1cf0de41579bdee66d1c5b7663be38f519fa",
+    "bytes": 1304055
+  },
+  {
+    "file": "/demo/person-turntable.png",
+    "source": "Original fictional AI sample model, no reference photos",
+    "sha256": "6a7f2d95fba11b34942115fe6d3cf9809f2d62ce145a42c1c8cb2c1e0308fad7",
+    "bytes": 1670236
+  },
+  {
+    "file": "/demo/person-reference.png",
+    "source": "Edited fictional AI sample model in black joggers; no personal reference photos",
+    "sha256": "48c0db472c5235366b37873cfae8faaeef5b51a5d9a0c3cbe1d28cbd63fc9aa5",
+    "bytes": 1519734
+  }
+]

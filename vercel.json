@@ -1,0 +1,36 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "bunx bun@1.3.11 install --frozen-lockfile",
+  "buildCommand": "VITE_APP_MODE=demo bunx bun@1.3.11 run build",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/agent-connect",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/api/v1/(.*)",
+      "destination": "/api/v1?__path=$1"
+    }
+  ]
+}

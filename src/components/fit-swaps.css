@@ -1,0 +1,30 @@
+.fit-swaps{margin:16px 0;min-width:0}
+.fit-swaps-heading{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:9px}
+.fit-swaps-heading h3,.fit-swaps-heading h4{font:600 13px/1.4 var(--font-ui,sans-serif);margin:0;min-width:0;overflow-wrap:anywhere}
+.fit-swaps-heading>span{font-size:11px;color:var(--muted);white-space:nowrap}
+.fit-swap-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fit-swap-targets>button{display:flex;gap:7px;align-items:center;min-width:0;min-height:58px;padding:7px;border:1px solid var(--line);border-radius:10px;background:var(--raised);text-align:left}
+.fit-swap-targets>button.is-active{border-color:var(--focus,var(--ink));background:var(--accent-soft)}
+.fit-swap-targets img{width:26px;height:38px;object-fit:contain;flex-shrink:0}
+.fit-swap-targets>button>span{min-width:0;flex:1}
+.fit-swap-targets strong{display:block;font-size:11px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.fit-swap-targets small{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.fit-swap-targets svg{flex-shrink:0}
+.fit-swap-options{padding:12px 0 4px;border-bottom:1px solid var(--line)}
+.fit-swap-options>.fit-swaps-heading{align-items:start}
+.fit-swap-options>.fit-swaps-heading .fit-text-action{flex-shrink:0}
+.fit-swap-options>p,.fit-swap-option details{font-size:12px;line-height:1.5;color:var(--muted);margin:0 0 10px}
+.fit-swap-wishlist{display:flex;align-items:center;gap:7px;font-size:12px;margin-bottom:10px}
+.fit-swap-wishlist input{margin:0}
+.fit-swap-option{border-top:1px solid var(--line);padding:7px 0}
+.fit-swap-option>button{display:flex;align-items:center;gap:10px;text-align:left;min-height:60px;width:100%;padding:4px 0}
+.fit-swap-option>button img{width:40px;height:50px;object-fit:contain;flex-shrink:0}
+.fit-swap-option>button>span:not(.fit-swap-use){flex:1;min-width:0}
+.fit-swap-option strong{display:block;font-size:12px;line-height:1.4;font-weight:550;overflow-wrap:anywhere}
+.fit-swap-option small{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.fit-swap-use{font-size:11px;padding:5px 8px;border-radius:7px;background:var(--surface);flex-shrink:0}
+.fit-swap-option details{margin:4px 0 0 50px}
+.fit-swap-option summary{cursor:pointer;min-height:28px}
+.fit-swap-option details p{padding-bottom:7px}
+@media(max-width:600px){.fit-swap-targets>button{min-height:64px}.fit-swap-targets strong{font-size:12px}.fit-swap-targets small{font-size:11px}.fit-swap-option>button{min-height:68px}.fit-swap-option summary{min-height:32px}}
+@media(forced-colors:active){.fit-swap-targets>button.is-active{outline:2px solid Highlight;outline-offset:-2px}}

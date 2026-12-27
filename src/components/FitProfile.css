@@ -1,0 +1,173 @@
+.fit-profile {
+  margin: 18px 0;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 14px;
+}
+
+.fit-profile summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.65;
+}
+
+.fit-profile-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+  min-width: 0;
+}
+
+.fit-profile-form p,
+.fit-profile-form small {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.fit-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fit-profile-field {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+}
+
+.fit-profile-field,
+.fit-profile-unit,
+.fit-profile-measurement-group legend,
+.fit-profile-permission {
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.fit-profile-unit {
+  display: grid;
+  width: fit-content;
+  max-width: 100%;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.fit-profile-field input,
+.fit-profile-field textarea,
+.fit-profile-field select,
+.fit-profile-unit select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+}
+
+.fit-profile-field textarea {
+  resize: vertical;
+}
+
+.fit-profile-number {
+  position: relative;
+}
+
+.fit-profile-number input {
+  padding-inline-end: 35px;
+}
+
+.fit-profile-number small {
+  position: absolute;
+  inset-inline-end: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.fit-profile-measurement-group {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-block-start: 1px solid var(--line);
+  padding: 12px 0 0;
+}
+
+.fit-profile-measurement-group legend {
+  padding-inline-end: 7px;
+  font-weight: 600;
+}
+
+.fit-profile-permission {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 3px;
+}
+
+.fit-profile-permission input {
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.fit-profile-permission small {
+  display: block;
+  margin-top: 3px;
+}
+
+.fit-profile-save {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.fit-profile-save [role='status'] {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.fit-profile-save [role='alert'] {
+  flex-basis: 100%;
+  color: var(--ink);
+}
+
+.fit-profile-form :is(input, textarea, select):focus-visible,
+.fit-profile summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 650px) {
+  .fit-profile-field input,
+  .fit-profile-field textarea,
+  .fit-profile-field select,
+  .fit-profile-unit select {
+    min-height: 40px;
+    font-size: 16px;
+  }
+
+  .fit-profile summary,
+  .fit-profile-permission {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 370px) {
+  .fit-profile-grid {
+    grid-template-columns: 1fr;
+  }
+}

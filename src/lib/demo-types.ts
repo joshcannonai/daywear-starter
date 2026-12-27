@@ -1,0 +1,64 @@
+import type { FitProfile, PieceFit, WardrobeFitData } from '../../cloud/fit-profile';
+
+export type Category = 'All' | 'Tops' | 'Layers' | 'Bottoms' | 'Shoes' | 'Accessories';
+export type WardrobeStatus = 'owned' | 'wishlist';
+export type WardrobeFilter = 'all' | WardrobeStatus;
+export type Variant = 'A' | 'B' | 'C';
+export type Rotation16Index = 0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15;
+export type Garment = { id: string; name: string; wardrobeStatus?: WardrobeStatus; category: Exclude<Category,'All'>; subtype: string; brand?: string; sourceUrl?: string; estimatedAngles?: boolean;
+  catalogDescription?: string; catalogFitNote?: string;
+  rotation16Images?: Partial<Record<Rotation16Index,string>>; estimatedRotation16?: boolean;
+  retailerImages?: { view: string; image: string; sourceImageUrl?: string; sha256?: string }[];
+  videoSourceDetails?: { size?: string; material: string };
+  videoEvidence?: { recording: string; frontSeconds: number; backSeconds?: number; notes?: string; preparedViews?: ('front' | 'back')[]; originalImages?: { front: string; back?: string } };
+  sourceScreenshotIndex?: number; sourceView?: string; size?: string; purchasedAt?: string; color: string; thumbnailImage?: string; image: string; backImage?: string; angleImages?: Partial<Record<0|1|2|3|4|5|6|7,string>>; source: 'sample' | 'video' | 'link' | 'photo'; material: string };
+export type PhotoGarmentInput = Pick<Garment, 'name' | 'category' | 'subtype' | 'color' | 'material' | 'image' | 'backImage' | 'size' | 'brand' | 'wardrobeStatus' | 'sourceUrl'>;
+export type GarmentPatch = Partial<Pick<Garment, 'size' | 'material' | 'purchasedAt' | 'wardrobeStatus' | 'angleImages' | 'rotation16Images' | 'estimatedRotation16' | 'image' | 'backImage' | 'sourceUrl'>>;
+export type ShoppingSource = { id: string; label: string; url: string } & (
+  | { kind: 'search'; verified: false; price?: never; checkedAt?: never }
+  | { kind: 'listing'; verified: true; price: { amount: number; currency: string }; checkedAt: string }
+);
+export type ShoppingEntry = { status: 'queued' | 'loading' | 'ready'; sources: ShoppingSource[] };
+export type DemoStage = 'welcome' | 'reference' | 'capture' | 'review' | 'closet';
+export type DemoJob = { kind: 'capture' | 'link' | 'tryon'; status: 'running' | 'review' | 'complete' | 'error'; phase: string; progress: number };
+export type DemoLook = { id: string; name: string; note?: string; favorite?: boolean; itemIds: string[]; angle: number; createdAt: string; source?: 'sample' | 'seedream' | 'saved'; pieces?: Garment[]; feedback?: 'accurate' | 'identity' | 'garment' | 'proportions' | 'needs-work'; generationKey?: string; referenceSignature?: string; inspirationImage?: string; frames?: {angle:number;url:string;mimeType:string}[]; createdBy?: string; status?: 'proposed' | 'saved' | 'packed' | 'worn'; rationale?: string; warnings?: string[]; flatlayUrl?: string; context?: { occasion?: string[]; place?: string; weather?: { temp_f?: number; conditions?: string[] } } };
+export type DemoState = { stage: DemoStage; referenceReady: boolean; garments: Garment[]; selectedIds: string[]; looks: DemoLook[]; job: DemoJob | null; generated: boolean; generatedItemIds: string[]; angle: number; category: Category; subtype: string; selectedCategories: Exclude<Category,'All'>[]; categorySubtypes: Partial<Record<Exclude<Category,'All'>,string>>; query: string; wardrobeFilter: WardrobeFilter; reviewedIds: string[]; city: string; theme: 'light'|'dark'; notice: string; consent: boolean; fitData?: WardrobeFitData | null; cloudSync?: { revision: number; base: {garments: Garment[];looks: DemoLook[];fitData?: WardrobeFitData | null}; sourceAssets: Record<string,string> }; shopping: Record<string, ShoppingEntry> };
+export type DemoController = DemoState & {
+  allGarments: Garment[];
+  libraryStorageKey?: string;
+  setStage: (stage: DemoStage) => void;
+  setReference: () => void;
+  startCapture: () => void;
+  toggleReview: (id: string) => void;
+  confirmCapture: () => void;
+  importLink: (url: string) => void;
+  addPhotoGarment: (garment: PhotoGarmentInput) => boolean;
+  addImportedGarment: (garment: Omit<Garment, 'id'> & { id?: string }) => string | null;
+  loadLook: (id: string) => void;
+  removeLook: (id: string) => void;
+  updateLook: (id: string, patch: { name?: string; note?: string; favorite?: boolean; feedback?: 'accurate' | 'identity' | 'garment' | 'proportions' | 'needs-work' }) => void;
+  toggleGarment: (id: string) => void;
+  generate: () => void;
+  saveLook: (name?: string, itemIds?: string[]) => void;
+  selectPieces: (ids: string[], options?: { allowMultiplePerCategory?: boolean }) => void;
+  recordGeneratedFrame: (key: string, itemIds: string[], angle: number, blob: Blob, referenceSignature?: string) => void;
+  recordInspiredFrame: (key: string, sourceImage: string, angle: number, blob: Blob, referenceSignature?: string) => void;
+  saveGeneratedLook: (itemIds: string[], angle: number) => void;
+  setAngle: (angle: number) => void;
+  setCategory: (category: Category) => void;
+  toggleCategory: (category: Category) => void;
+  toggleCategorySubtype: (category: Exclude<Category,'All'>, subtype: string) => void;
+  setSubtype: (subtype: string) => void;
+  updateGarment: (id: string, patch: GarmentPatch) => void;
+  saveBodyMeasurements: (profile: FitProfile) => void;
+  savePieceFit: (id: string, fit: PieceFit) => void;
+  setWardrobeFilter: (filter: WardrobeFilter) => void;
+  setQuery: (query: string) => void;
+  setCity: (city: string) => void;
+  toggleTheme: () => void;
+  setConsent: (consent: boolean) => void;
+  reset: () => void;
+  loadSample: () => void;
+  cancelJob: () => void;
+  clearNotice: () => void;
+};

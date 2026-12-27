@@ -1,0 +1,24 @@
+.dwrail-prototype{position:relative;overflow:hidden;min-height:500px;background:var(--page);color:var(--ink)}
+.dwrail-heading{display:flex;justify-content:space-between;gap:16px;padding:20px 24px 0;color:var(--muted);font-size:11px}
+.dwrail-stage{height:410px;position:relative;touch-action:none;cursor:grab;user-select:none;isolation:isolate}
+.dwrail-stage.is-held{cursor:grabbing}
+.dwrail-rod{position:absolute;left:50%;width:94%;transform:translateX(-50%);top:57px;height:4px;border-radius:3px;background:linear-gradient(#888d88,#f2f3ed 35%,#8d948d);box-shadow:0 3px 5px #0001}
+.dwrail-rod:before,.dwrail-rod:after{content:'';position:absolute;top:-3px;height:10px;width:5px;border-radius:2px;background:linear-gradient(90deg,#969b94,#e9ece6,#8d9189)}
+.dwrail-rod:before{left:0}.dwrail-rod:after{right:0}
+.dwrail-piece{position:absolute;left:50%;top:48px;width:280px;height:282px;margin-left:-140px;padding:0;border:0;background:transparent;transform-origin:50% 8px;cursor:inherit;will-change:transform;pointer-events:none;outline:none}
+.dwrail-hanging-view{position:absolute;display:block;background-repeat:no-repeat;pointer-events:auto;filter:drop-shadow(2px 5px 3px #0001)}
+.dwrail-controls{position:relative;text-align:center;min-height:90px;padding:0 16px 20px}.dwrail-controls h3{font-size:15px;font-weight:500;margin:0 0 6px}.dwrail-controls p{font-size:11px;color:var(--muted);margin:0 0 14px}.dwrail-controls input{width:110px;height:3px;accent-color:var(--ink)}
+.dwrail-actions{display:flex;justify-content:center;gap:18px}.dwrail-actions button{font-size:12px;padding:7px 0;border-bottom:1px solid var(--line)}.dwrail-piece:focus-visible .dwrail-hanging-view{outline:1px solid var(--muted);outline-offset:6px}
+.dwrail-empty{padding:60px 24px;text-align:center;color:var(--muted)}
+
+.dwrail-study-button{font-size:11px;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.dwrail-comparison{padding:20px 24px;color:var(--ink)}
+.dwrail-comparison-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
+.dwrail-comparison-heading h2{font-size:22px;font-weight:500;margin:0 0 6px}
+.dwrail-comparison-heading p,.dwrail-comparison-columns>section>p{font-size:12px;color:var(--muted);margin:0 0 14px}
+.dwrail-comparison-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.dwrail-comparison-columns>section{min-width:0}
+.dwrail-comparison-columns>section+section{border-left:1px solid var(--line);padding-left:24px}
+.dwrail-comparison-columns h3{font-size:15px;font-weight:500;margin:0 0 6px}
+.dwrail-comparison .dwrail-heading{padding:12px 0 0;font-size:10px}
+@media(max-width:850px){.dwrail-comparison-columns{grid-template-columns:1fr}.dwrail-comparison-columns>section+section{border-left:0;padding-left:0}}

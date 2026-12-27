@@ -1,0 +1,465 @@
+/* Daywear's neutral interface system. Garment colors remain the visual focus. */
+.app.variant-A {
+  --page: #f4f5f7;
+  --surface: #e8ebef;
+  --raised: #ffffff;
+  --ink: #202630;
+  --muted: #596373;
+  --line: #d1d6de;
+  --accent: #24262a;
+  --accent-soft: #dde3ec;
+  --field: #ffffff;
+  --on-accent: #ffffff;
+  --focus: #285fcb;
+  --control-line: #8a929f;
+  --photo-surface: #e2e5ea;
+  --photo-thumbnail: #cbd1da;
+  --photo-sheen: #ffffff45;
+  --photo-ink: #303844;
+  --photo-muted: #465160;
+  --photo-line: #8a929f;
+  --photo-label: #f6f7f9f2;
+  color-scheme: light;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.app.variant-A[data-theme=dark] {
+  --page: #16181c;
+  --surface: #22262d;
+  --raised: #2c313a;
+  --ink: #f4f5f7;
+  --muted: #b5becd;
+  --line: #454d59;
+  --accent: #f4f5f7;
+  --accent-soft: #363e4b;
+  --field: #22262d;
+  --on-accent: #16181c;
+  --focus: #a8c4ff;
+  --control-line: #7f8a9d;
+  --photo-surface: #e2e5ea;
+  --photo-sheen: #ffffff20;
+  color-scheme: dark;
+}
+.app.variant-A :is(button,input,select,a):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.app.variant-A :is(.brand,.product-title,.modal>header>h2,.setup-welcome h2,.welcome-copy h1,.step-copy h1,.review-heading h1) { font-family: var(--font-ui); font-weight: 600; letter-spacing: -.035em; }
+.app.variant-A .button { min-height: 40px; border-radius: 8px; padding: 9px 13px; font-size: 13px; font-weight: 500; gap: 7px; }
+.app.variant-A .button:not(.primary) { background: var(--surface); border-color: transparent; }
+.app.variant-A .button:not(.primary):hover { background: var(--accent-soft); }
+.app.variant-A .button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.app.variant-A .button.primary:hover { opacity: .86; }
+.app.variant-A .icon-button { width: 40px; height: 40px; flex-basis: 40px; border-radius: 8px; }
+.app.variant-A :is(input,select,textarea) { accent-color: var(--focus); }
+.app.variant-A .fine-print { font-size: 12px; line-height: 1.5; }
+.app.variant-A .tiny-label { font-size: 12px; }
+.app.variant-A .modal { border-radius: 18px; box-shadow: 0 24px 80px #0003; background: var(--raised); }
+.app.variant-A .modal::backdrop { background: #10111455; backdrop-filter: blur(5px); }
+.app.variant-A .modal>header { padding: 20px 24px; }
+.app.variant-A .modal>header>h2 { font-size: 22px; }
+.app.variant-A .modal-body { padding: 24px; }
+.app.variant-A .product-title { font-size: 28px; line-height: 1.2; }
+.daywear-brand { display: inline-flex; align-items: center; gap: 9px; font-size: 23px; font-weight: 650; letter-spacing: -.9px; line-height: 1; white-space: nowrap; }
+.daywear-mark { width: 30px; height: 30px; flex-shrink: 0; }
+.wardrobe-experience.atelier-refined .atelier-header { min-height: 72px; height: auto; padding: 14px 28px; background: var(--page); box-shadow: none; border-bottom: 1px solid var(--line); }
+.wardrobe-experience .closet-brand { gap: 32px; }
+.wardrobe-experience .closet-versions { gap: 4px; }
+.wardrobe-experience .closet-versions a { border: 0; border-radius: 8px; padding: 9px 12px; font-size: 13px; }
+.wardrobe-experience .closet-versions a[aria-current=page] { background: var(--surface); }
+.wardrobe-experience .top-actions { gap: 4px; }
+.wardrobe-experience .demo-mark { font-size: 12px; }
+.wardrobe-experience.atelier-refined .atelier-body { border: 0; border-radius: 0; box-shadow: none; margin: 0; background: var(--page); min-height: calc(100dvh - 72px); }
+.wardrobe-experience.atelier-refined .atelier-main { padding: 30px 28px; }
+.wardrobe-experience .wardrobe-page-heading { gap: 16px; margin-bottom: 16px; }
+.wardrobe-experience .closet-title h1 { font-family: var(--font-ui); font-size: 32px; line-height: 1.15; letter-spacing: -.9px; font-weight: 600; }
+.wardrobe-experience .closet-title .result-count { background: none; padding: 0; font-size: 13px; line-height: 1.5; margin-left: 2px; }
+.wardrobe-experience .wardrobe-page-heading .button { font-size: 12px; min-height: 40px; padding-inline: 12px; }
+.wardrobe-experience .recording-status { margin: 0 0 24px; align-items: center; gap: 14px; }
+.wardrobe-experience .recording-status p { font-size: 13px; max-width: 620px; }
+.wardrobe-experience .recording-status .button { background: transparent; color: var(--muted); font-size: 12px; padding-inline: 8px; }
+.wardrobe-experience .closet-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px; }
+.wardrobe-experience.atelier-refined .closet-toolbar .search-field { flex: 1 1 190px; min-width: 140px; max-width: none; min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); padding-inline: 12px; }
+.wardrobe-experience.atelier-refined .search-field input { font-size: 13px; padding-block: 10px; }
+.wardrobe-experience .collection-segmented { display: flex; align-items: center; padding: 3px; background: var(--surface); border-radius: 10px; gap: 2px; }
+.wardrobe-experience .collection-segmented .button { min-height: 36px; padding: 7px 10px; font-size: 12px; gap: 6px; background: transparent; border: 0; color: var(--muted); white-space: nowrap; }
+.wardrobe-experience .collection-segmented .button[aria-pressed=true] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 3px #00000012; }
+.wardrobe-experience .collection-segmented small { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wardrobe-experience.atelier-refined .garment-grid { grid-template-columns: repeat(auto-fill,minmax(164px,1fr)); gap: 28px 20px; }
+.wardrobe-experience.atelier-refined .garment-card { border: 0; border-radius: 12px; background: transparent; padding: 0; box-shadow: none; }
+.wardrobe-experience.atelier-refined .garment-open { padding: 0; border-radius: 12px; }
+.wardrobe-experience.atelier-refined .garment-open img { width: 100%; height: clamp(180px,17vw,248px); object-fit: contain; padding: 18px 12px; background: var(--raised); border-radius: 12px; transition: opacity 160ms ease; }
+.wardrobe-experience.atelier-refined .garment-card:hover .garment-open img { transform: none; opacity: .9; }
+.wardrobe-experience.atelier-refined :is(.garment-name,.garment-meta) { opacity: 1; }
+.wardrobe-experience.atelier-refined .garment-name { font-size: 13px; font-weight: 550; line-height: 1.4; margin-top: 10px; letter-spacing: -.1px; white-space: normal; padding-inline: 2px; }
+.wardrobe-experience.atelier-refined .garment-meta { font-size: 12px; line-height: 1.5; padding-inline: 2px; margin-top: 3px; }
+.wardrobe-experience .garment-evidence { font-size: 11px; letter-spacing: 0; padding-inline: 2px; }
+.wardrobe-experience.atelier-refined .garment-add { width: 36px; height: 36px; min-width: 36px; min-height: 36px; top: 8px; right: 8px; border-radius: 50%; background: var(--raised); border: 1px solid var(--line); color: var(--ink); opacity: 1; box-shadow: 0 1px 4px #0000000a; }
+.wardrobe-experience.atelier-refined .garment-card.is-selected .garment-add { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.wardrobe-experience.atelier-refined .garment-add svg { width: 14px; height: 14px; }
+.wardrobe-experience .garment-wishlist-tag { font-size: 10px; border-radius: 4px; background: var(--raised); color: var(--muted); }
+.wardrobe-experience.atelier-refined .atelier-nav { background: var(--page); border-color: var(--line); }
+.wardrobe-experience.atelier-refined .categories button { border-radius: 8px; font-size: 13px; min-height: 40px; }
+.wardrobe-experience .wardrobe-status-nav button { font-size: 13px; border-radius: 8px; min-height: 40px; }
+.wardrobe-experience .wardrobe-filters select { border-radius: 8px; min-height: 40px; background: var(--raised); }
+.wardrobe-experience .active-refinements button { border-radius: 6px; font-size: 12px; min-height: 32px; }
+.wardrobe-experience .fitting-resize-handle>small { display: none; }
+.wardrobe-experience .fitting-resize-handle>span { height: 32px; width: 4px; opacity: .45; box-shadow: none; border: 0; }
+.wardrobe-experience.atelier-refined .fitting-room.preview-panel { border: 0; border-left: 1px solid var(--line); border-radius: 0; background: var(--page); box-shadow: none; padding: 30px 24px 24px; }
+.wardrobe-experience.atelier-refined .fitting-room .eyebrow { font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
+.wardrobe-experience .fit-composition { border-radius: 12px; background: var(--raised); box-shadow: none; }
+.wardrobe-experience .fit-composition-controls { gap: 8px; }
+.wardrobe-experience :is(.rotation-caption,.rotation-endpoints,.fit-size-control) { font-size: 12px; }
+.wardrobe-experience .selection-heading h3 { font-size: 14px; font-weight: 600; }
+.wardrobe-experience .selection-heading span { font-size: 12px; }
+.wardrobe-experience .selection-empty { font-size: 13px; line-height: 1.6; }
+.wardrobe-experience .selected-pieces>button { border-radius: 8px; }
+.wardrobe-experience .outfit-actions .button { width: 100%; }
+.wardrobe-experience .outfit-analysis { border-radius: 10px; }
+@media (min-width: 901px) {
+  .wardrobe-experience.atelier-refined .atelier-body { grid-template-columns: 210px minmax(0,1fr) 14px var(--fitting-width); }
+  .wardrobe-experience.atelier-refined .atelier-body.wardrobe-closed { grid-template-columns: 0 minmax(0,1fr) 14px var(--fitting-width); }
+  .wardrobe-experience .fitting-resize-handle { width: 14px; }
+  .wardrobe-experience .fitting-resize-handle::before { background: transparent; }
+}
+@media (max-width: 1100px) and (min-width: 901px) {
+  .wardrobe-experience .closet-brand { gap: 18px; }
+  .wardrobe-experience .closet-versions a { padding-inline: 9px; }
+  .wardrobe-experience.atelier-refined .atelier-main { padding-inline: 20px; }
+  .wardrobe-experience.atelier-refined .garment-grid { grid-template-columns: repeat(auto-fill,minmax(145px,1fr)); gap: 24px 16px; }
+}
+@media (max-width: 900px) {
+  .wardrobe-experience.atelier-refined .atelier-header { padding: 12px 20px; flex-wrap: wrap; gap: 10px; }
+  .wardrobe-experience.atelier-refined .atelier-body { display: flex; flex-direction: column; }
+  .wardrobe-experience.atelier-refined .atelier-nav.is-collapsed { display: none; }
+  .wardrobe-experience.atelier-refined .atelier-nav:not(.is-collapsed) { position: relative; width: 100%; min-height: 0; max-height: none; padding: 20px; border-bottom: 1px solid var(--line); }
+  .wardrobe-experience.atelier-refined .atelier-main { width: 100%; min-width: 0; padding: 24px 20px; }
+  .wardrobe-experience.atelier-refined .fitting-resize-handle { display: none; }
+  .wardrobe-experience.atelier-refined .fitting-room.preview-panel { position: relative; width: calc(100% - 40px); margin: 0 20px 24px; border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+  .wardrobe-experience.atelier-refined .garment-open img { height: 220px; }
+  .wardrobe-experience .wardrobe-page-heading { display: flex; flex-wrap: wrap; align-items: center; }
+  .wardrobe-experience .wardrobe-page-heading .add-actions { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .wardrobe-experience.atelier-refined .atelier-header { padding: 12px 16px; gap: 12px; }
+  .wardrobe-experience .closet-brand { width: 100%; justify-content: space-between; gap: 12px; }
+  .daywear-brand { font-size: 22px; }
+  .daywear-mark { width: 28px; height: 28px; }
+  .wardrobe-experience .closet-versions a { font-size: 12px; padding-inline: 9px; }
+  .wardrobe-experience .top-actions { width: 100%; justify-content: flex-end; }
+  .wardrobe-experience .top-actions .account-button { margin-right: auto; }
+  .wardrobe-experience.atelier-refined .atelier-main { padding: 24px 16px; }
+  .wardrobe-experience .closet-title h1 { font-size: 28px; }
+  .wardrobe-experience .wardrobe-page-heading { align-items: stretch; margin-bottom: 16px; }
+  .wardrobe-experience .add-actions { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; gap: 8px !important; }
+  .wardrobe-experience .add-actions .button { width: 100%; min-height: 44px; font-size: 12px !important; padding-inline: 8px !important; }
+  .wardrobe-experience .recording-status { align-items: flex-start; margin-bottom: 20px; }
+  .wardrobe-experience .recording-status p { font-size: 12px; }
+  .wardrobe-experience .recording-status .button { min-height: 44px; }
+  .wardrobe-experience .closet-toolbar { gap: 10px; margin-bottom: 20px; }
+  .wardrobe-experience.atelier-refined .closet-toolbar .search-field { order: 0; flex-basis: calc(100% - 100px); min-height: 44px; }
+  .wardrobe-experience .filter-trigger { order: 1; min-height: 44px; }
+  .wardrobe-experience .collection-segmented { order: 2; width: 100%; justify-content: stretch; }
+  .wardrobe-experience .collection-segmented .button { flex: 1; min-height: 44px; padding-inline: 8px; }
+  .wardrobe-experience.atelier-refined .garment-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px 14px; }
+  .wardrobe-experience.atelier-refined .garment-open img { height: 196px; padding: 20px 8px; }
+  .wardrobe-experience.atelier-refined .garment-add { width: 44px; height: 44px; min-width: 44px; min-height: 44px; top: 5px; right: 5px; }
+  .wardrobe-experience.atelier-refined .garment-name { font-size: 13px; }
+  .wardrobe-experience.atelier-refined .garment-meta { font-size: 12px; }
+  .wardrobe-experience.atelier-refined .fitting-room.preview-panel { width: calc(100% - 32px); margin-inline: 16px; padding: 20px; }
+  .app.variant-A .icon-button { width: 44px; height: 44px; flex-basis: 44px; }
+  .app.variant-A .modal { width: calc(100vw - 24px); max-height: calc(100dvh - 24px); border-radius: 18px; }
+  .app.variant-A .modal>header,.app.variant-A .modal-body { padding: 18px; }
+  .app.variant-A .modal>header>h2 { font-size: 20px; }
+  .app.variant-A .modal .button { min-height: 44px; }
+  .app.variant-A .modal :is(input:not([type=checkbox]):not([type=range]),select,textarea) { min-height: 44px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app.variant-A *, .app.variant-A *::before, .app.variant-A *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (prefers-contrast: more) {
+  .app.variant-A { --muted: #46484e; --line: #767983; }
+  .app.variant-A[data-theme=dark] { --muted: #d3d5dc; --line: #858994; }
+  .app.variant-A .button:not(.primary) { border-color: var(--line); }
+}
+
+/* Frequent jobs stay one tap away in the sidebar and on a phone. */
+.private-sync-status { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:9px 28px; border-bottom:1px solid var(--line); color:var(--muted); font-size:12px; background:var(--page); }
+.private-sync-status[data-phase=error],.private-sync-status[data-phase=conflict] { color:var(--ink); background:var(--surface); }
+.private-sync-status .text-button { flex-shrink:0; min-height:28px; }
+.daily-workspace-nav { display:none; }
+.fit-generation-options { margin-top:20px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
+.fit-generation-options>summary { cursor:pointer; min-height:32px; color:var(--ink); font-weight:500; }
+.fit-generation-options .fitting-generation-setup { margin-top:8px; }
+@media(max-width:900px) {
+  .daily-workspace-nav { display:flex; position:sticky; top:0; z-index:12; background:var(--page); border-bottom:1px solid var(--line); padding:4px 16px; gap:4px; }
+  .daily-workspace-nav button { flex:1; min-height:44px; padding:8px 5px; font-size:13px; border:0; border-radius:6px; background:transparent; color:var(--muted); white-space:nowrap; }
+  .daily-workspace-nav button[aria-pressed=true] { background:var(--surface); color:var(--ink); font-weight:600; }
+  .wardrobe-experience.atelier-refined .atelier-body[data-workspace=wardrobe]>.fitting-room { display:none; }
+  .wardrobe-experience.atelier-refined .atelier-body[data-workspace=fit]>.atelier-main,.wardrobe-experience.atelier-refined .atelier-body[data-workspace=fit]>.atelier-nav { display:none; }
+  .wardrobe-experience.atelier-refined .atelier-body[data-workspace=fit]>.fitting-room { display:block; margin-top:20px; }
+  .private-sync-status { padding:8px 16px; }
+  .wardrobe-experience.sidebar-workspace .top-actions .demo-mark { display:none; }
+}
+
+/* Restrained material depth; content stays opaque and garment colors stay true. */
+.app.variant-A {
+  --radius-control: 10px;
+  --radius-surface: 16px;
+  --radius-overlay: 20px;
+  --material-sheen: #ffffff70;
+  --material-edge: #ffffffd9;
+  --material-shade: #20212403;
+  --material-shadow: 0 2px 4px #20212403, 0 8px 24px #20212406;
+  --floating-shadow: 0 2px 6px #20212406, 0 10px 30px #2021240a;
+  --glass-surface: color-mix(in srgb, var(--page) 88%, transparent);
+  --glass-control: color-mix(in srgb, var(--raised) 92%, transparent);
+  --surface-finish: linear-gradient(135deg, var(--material-sheen), transparent 46%),
+    linear-gradient(180deg, transparent, var(--material-shade));
+}
+.app.variant-A[data-theme=dark] {
+  --material-sheen: #ffffff0c;
+  --material-edge: #ffffff1c;
+  --material-shade: #0000000c;
+  --material-shadow: 0 2px 4px #00000012, 0 8px 24px #0000001c;
+  --floating-shadow: 0 2px 6px #00000020, 0 10px 30px #0000002a;
+}
+.wardrobe-experience.atelier-refined :is(.garment-open,.garment-card) {
+  border-radius: var(--radius-surface);
+}
+.app.variant-A .wardrobe-experience.atelier-refined .garment-open img {
+  border-radius: var(--radius-surface);
+  background-color: var(--raised);
+  background-image: var(--surface-finish);
+  box-shadow: inset 0 1px 0 var(--material-edge), var(--material-shadow);
+}
+.wardrobe-experience.atelier-refined .garment-card:hover .garment-open img {
+  opacity: 1;
+}
+.app.variant-A :is(.fit-composition,.saved-look-stage) {
+  border-radius: var(--radius-surface);
+  background-color: var(--raised);
+  background-image: var(--surface-finish);
+  box-shadow: inset 0 1px 0 var(--material-edge), var(--material-shadow);
+}
+.app.variant-A .modal {
+  border-radius: var(--radius-overlay);
+  background-color: var(--raised);
+  background-image: var(--surface-finish);
+  box-shadow: inset 0 1px 0 var(--material-edge), 0 8px 24px #0000000d, 0 32px 80px #00000024;
+}
+.app.variant-A[data-theme=dark] .modal {
+  box-shadow: inset 0 1px 0 var(--material-edge), 0 8px 24px #00000024, 0 32px 80px #00000052;
+}
+.app.variant-A :is(.button,.icon-button,.account-button,.collection-segmented,
+  .closet-toolbar .search-field,.wardrobe-filters select,.active-refinements button,
+  .selected-pieces>button,.fit-composition-controls button,.daily-workspace-nav button) {
+  border-radius: var(--radius-control);
+}
+.app.variant-A .button:not(.primary) {
+  background-color: var(--surface);
+  background-image: var(--surface-finish);
+  box-shadow: inset 0 1px 0 var(--material-edge), 0 1px 2px #00000004;
+}
+.app.variant-A .button:not(.primary):hover { background-color: var(--accent-soft); }
+.wardrobe-experience .collection-segmented .button {
+  background: transparent;
+  box-shadow: none;
+}
+.wardrobe-experience .collection-segmented .button[aria-pressed=true] {
+  background-color: var(--raised);
+  background-image: var(--surface-finish);
+  box-shadow: inset 0 1px 0 var(--material-edge), 0 1px 3px #00000014;
+}
+.wardrobe-experience.atelier-refined :is(.atelier-header,.daily-workspace-nav) {
+  background: var(--page);
+  box-shadow: inset 0 1px 0 var(--material-edge), 0 1px 0 color-mix(in srgb, var(--line) 40%, transparent);
+}
+.wardrobe-experience.atelier-refined .garment-add {
+  box-shadow: inset 0 1px 0 var(--material-edge), var(--floating-shadow);
+}
+@supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
+  .wardrobe-experience.atelier-refined :is(.atelier-header,.daily-workspace-nav) {
+    background: var(--glass-surface);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+  .wardrobe-experience.atelier-refined .garment-add:not([aria-pressed=true]),
+  .app.variant-A .saved-turn {
+    background: var(--glass-control);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 var(--material-edge), var(--floating-shadow);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .app.variant-A {
+    --glass-surface: var(--page);
+    --glass-control: var(--raised);
+    --surface-finish: none;
+    --material-edge: transparent;
+  }
+  .wardrobe-experience.atelier-refined :is(.atelier-header,.daily-workspace-nav,.garment-add),
+  .wardrobe-experience.atelier-refined .garment-add:not([aria-pressed=true]),
+  .app.variant-A .saved-turn,
+  .app.variant-A .modal::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .app.variant-A .modal::backdrop { background: #101114b3; }
+}
+@media (forced-colors: active) {
+  .wardrobe-experience.atelier-refined .garment-add:not([aria-pressed=true]),
+  .app.variant-A :is(.garment-open img,.fit-composition,.saved-look-stage,.modal,
+    .button,.garment-add,.saved-turn,.atelier-header,.daily-workspace-nav) {
+    background-image: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
+
+@media (forced-colors: active) {
+  .app.variant-A :is(button,input,select,a):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+}
+
+/* Fit context stays inside the card so narrow sidebars never clip it. */
+.wardrobe-experience.atelier-refined .garment-add-cluster { position:absolute; top:8px; right:8px; width:44px; height:44px; z-index:3; }
+.wardrobe-experience.atelier-refined .garment-add-cluster .garment-add { top:0; right:0; width:44px; height:44px; min-width:44px; min-height:44px; }
+.garment-fit-peek { pointer-events:none; }
+.garment-fit-mini { position:absolute; top:2px; right:4px; width:56px; height:56px; border-radius:14px; background:var(--raised); border:1px solid var(--line); box-shadow:0 4px 12px #0002; opacity:0; transform:scale(.65); transition:transform 220ms ease,opacity 160ms ease; overflow:hidden; }
+.garment-fit-mini img { position:relative; z-index:1; width:100%; height:100%; padding:3px; object-fit:contain; }
+.garment-fit-mini>span { opacity:0; position:absolute; inset:0; display:grid; place-items:center; font-size:7px; color:var(--muted); }
+.garment-fit-peek-label { position:absolute; right:0; top:126px; padding:5px 7px; border-radius:6px; white-space:nowrap; background:var(--raised); color:var(--ink); border:1px solid var(--line); font-size:10px; opacity:0; transition:opacity 160ms ease; }
+.garment-add-cluster:focus-within .garment-fit-mini { opacity:1; transform:translate(calc(-54px + var(--peek-index)*54px),calc(4px + var(--peek-index)*60px)) scale(1); }
+.garment-add-cluster:focus-within .garment-fit-peek-label { opacity:1; }
+.garment-hover-view { position:absolute; top:112px; left:8px; right:8px; width:fit-content; max-width:calc(100% - 16px); padding:3px 6px; border-radius:5px; font-size:9px; color:var(--ink); background:var(--raised); pointer-events:none; }
+@media (hover:hover) and (pointer:fine) {
+  .garment-add-cluster:hover .garment-fit-mini { opacity:1; transform:translate(calc(-54px + var(--peek-index)*54px),calc(4px + var(--peek-index)*60px)) scale(1); }
+  .garment-add-cluster:hover .garment-fit-peek-label { opacity:1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .garment-fit-mini,.garment-fit-peek-label { transition:none; }
+}
+
+.wardrobe-experience.atelier-refined .garment-card-image { position:relative; display:block; width:100%; height:clamp(180px,17vw,248px); overflow:hidden; border-radius:var(--radius-surface); background-color:var(--raised); background-image:var(--surface-finish); box-shadow:inset 0 1px 0 var(--material-edge),var(--material-shadow); }
+.app.variant-A .wardrobe-experience.atelier-refined .garment-open .garment-card-image>img { position:absolute; inset:0; width:100%; height:100%; max-width:none; padding:18px 12px; object-fit:contain; border-radius:0; background:none; box-shadow:none; transition:none; transform:none; }
+.app.variant-A .wardrobe-experience.atelier-refined .garment-open .garment-card-image>img[data-aligned=true] { right:auto; bottom:auto; padding:0; }
+.garment-card-image-unavailable { display:grid; place-content:center; height:100%; gap:8px; }
+.garment-card-image .garment-hover-view { top:auto; bottom:6px; font-size:8px; }
+@media(min-width:651px) and (max-width:900px) { .wardrobe-experience.atelier-refined .garment-card-image { height:220px; } }
+@media(max-width:650px) { .wardrobe-experience.atelier-refined .garment-card-image { height:196px; } }
+
+@media(prefers-reduced-motion:no-preference) {
+  .app.variant-A .wardrobe-experience.atelier-refined .garment-open .garment-card-image>img[data-reframing=true] { transition:width 180ms ease,height 180ms ease,left 180ms ease,top 180ms ease; }
+}
+
+/* Photo surfaces keep both pale and dark fabrics legible without recoloring images. */
+.app.variant-A .wardrobe-experience.atelier-refined .garment-card-image,
+.app.variant-A :is(.fit-composition,.saved-look-stage,.product-details-image) {
+  background-color:var(--photo-surface);
+  background-image:linear-gradient(135deg,var(--photo-sheen),transparent 65%);
+  border-color:var(--photo-line);
+}
+.app.variant-A :is(.garment-fit-mini,.saved-fit-thumbnail),
+.app.variant-A :is(.current-fit-thumbnails,.fit-swap-targets,.fit-swap-option,.saved-look-piece,.selected-pieces,.stylist-start-images) img {
+  background:var(--photo-surface);
+  border-radius:8px;
+}
+.app.variant-A .garment-fit-mini { border-color:var(--photo-line); }
+.app.variant-A :is(.fit-swap-targets,.fit-swap-option,.saved-look-piece) img { padding:3px; }
+.app.variant-A .fit-composition-slot img { mix-blend-mode:normal; }
+.app.variant-A :is(.garment-open,.garment-fit-mini,.current-fit-thumbnails,.fit-swap-targets,
+  .fit-swap-option,.saved-fit-thumbnail,.saved-look-flatlay,.saved-look-piece,.selected-pieces,
+  .stylist-start-images,.fit-comparison-pieces,.fit-pairing,.fit-save-pieces,.saved-look-filmstrip,
+  .saved-look-images,.outfits-sample-images,.outfits-pieces-composition,.product-details-image,
+  .product-image,.review-pair,.link-demo-example) img {
+  mix-blend-mode:normal;
+  filter:none;
+  opacity:1;
+}
+.app.variant-A :is(.fit-comparison-pieces,.fit-pairing,.fit-save-pieces,.saved-look-filmstrip,
+  .outfits-pieces-composition,.review-pair,.link-demo-example) img {
+  background:var(--photo-surface);
+  border-radius:8px;
+}
+.app.variant-A :is(.saved-look-images,.outfits-sample-images,.product-image) {
+  background:var(--photo-surface);
+  color:var(--photo-ink);
+}
+.app.variant-A :is(.garment-fit-mini,.saved-fit-thumbnail),
+.app.variant-A :is(.current-fit-thumbnails,.fit-swap-targets,.fit-swap-option,.saved-look-piece,
+  .selected-pieces,.fit-pairing,.saved-look-filmstrip,.piece-match-open) img {
+  background:var(--photo-thumbnail);
+}
+.app.variant-A .fit-composition-slot.is-filled:is(:hover,:focus-within) img { filter:none;opacity:1; }
+.app.variant-A .fit-composition .fit-slot-label { color:var(--photo-muted);border-color:var(--photo-line);opacity:1; }
+.app.variant-A .fit-slot-label small { opacity:1; }
+.app.variant-A .fit-composition-invitation { color:var(--photo-muted); }
+.app.variant-A .fit-composition.layout-grid .fit-composition-slot { background:transparent;border-color:var(--photo-line); }
+.app.variant-A .fit-composition-caption { color:var(--photo-ink);background:var(--photo-label); }
+.app.variant-A .wardrobe-experience :is(.garment-wishlist-tag,.garment-hover-view) { color:var(--photo-ink);background:var(--photo-label);border:1px solid #8a929f55; }
+.app.variant-A .garment-fit-peek-label { box-shadow:var(--floating-shadow);font-weight:550; }
+
+/* Keep text and controls on opaque theme surfaces. */
+.app.variant-A :is(input,select,textarea) { color:var(--ink); }
+.app.variant-A :is(input,textarea)::placeholder { color:var(--muted);opacity:1; }
+.app.variant-A :is(.wardrobe-filters select,.product-details-form input,.saved-look-editor input,.saved-look-editor textarea) { background:var(--field);border-color:var(--control-line); }
+.app.variant-A .wardrobe-experience.atelier-refined .closet-toolbar .search-field { border-color:var(--control-line);background:var(--field); }
+.app.variant-A .wardrobe-experience.atelier-refined .closet-toolbar .search-field:focus-within { border-color:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 16%,transparent); }
+.app.variant-A .piece-collection-switch button[aria-pressed=true] { background:var(--accent);color:var(--on-accent); }
+.app.variant-A .button:disabled { opacity:.6; }
+.app.variant-A :is(.garment-evidence,.account-local-notice) { color:var(--muted);opacity:1; }
+.app.variant-A .collection-segmented { box-shadow:inset 0 0 0 1px var(--line); }
+.app.variant-A .daily-workspace-nav button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--line); }
+.app.variant-A .saved-look-edit { color:var(--ink); }
+.app.variant-A .modal>header { border-bottom-color:var(--line); }
+html:has(.app.variant-A[data-theme=light]) { color-scheme:light;background:#f4f5f7; }
+html:has(.app.variant-A[data-theme=dark]) { color-scheme:dark;background:#16181c; }
+
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  .app.variant-A { --photo-label:#f6f7f9; }
+  .app.variant-A .wardrobe-experience.atelier-refined .garment-card-image,
+  .app.variant-A :is(.fit-composition,.saved-look-stage,.product-details-image) { background-image:none; }
+}
+@media(prefers-contrast:more) {
+  .app.variant-A { --control-line:#646d7c; }
+  .app.variant-A[data-theme=dark] { --control-line:#aab5c7; }
+}
+@media(forced-colors:active) {
+  .app.variant-A .wardrobe-experience.atelier-refined .garment-card-image,
+  .app.variant-A :is(.fit-composition,.saved-look-stage,.product-details-image,.garment-fit-mini,.saved-fit-thumbnail) { background:Canvas;border-color:CanvasText;box-shadow:none; }
+  .app.variant-A :is(.fit-slot-label,.fit-composition-invitation,.fit-composition-caption,.garment-hover-view,.garment-wishlist-tag) { color:CanvasText;background:Canvas;border-color:CanvasText; }
+  .app.variant-A .piece-collection-switch button[aria-pressed=true] { background:Highlight;color:HighlightText; }
+}
+.app.variant-A .piece-reference-gallery button { background:var(--raised);color:var(--ink);border-color:var(--line); }
+.app.variant-A .piece-reference-gallery img,
+.app.variant-A .piece-match-open img { background:var(--photo-thumbnail);border-radius:6px;mix-blend-mode:normal; }
+.app.variant-A .piece-reference-gallery p { color:var(--muted); }
+.app.variant-A .piece-reference-gallery button[aria-pressed=true] { outline:2px solid var(--focus);outline-offset:2px; }
+.app.variant-A .saved-look-stage:focus-visible { outline:2px solid var(--focus);outline-offset:3px; }
+.app.variant-A .garment-fit-mini>span { color:var(--photo-muted); }
+@media(forced-colors:active) {
+  .app.variant-A .saved-look-stage:focus-visible { outline-color:Highlight; }
+  .app.variant-A .piece-reference-gallery button[aria-pressed=true] { outline-color:Highlight; }
+}
+
+.app.variant-A .fit-composition .fit-piece-remove:focus-visible,
+.app.variant-A .saved-look-stage .saved-turn:focus-visible,
+.app.variant-A .garment-add-cluster .garment-add:focus-visible { outline:2px solid var(--photo-ink);outline-offset:3px; }
+@media(forced-colors:active) {
+  .app.variant-A .fit-composition .fit-piece-remove:focus-visible,
+  .app.variant-A .saved-look-stage .saved-turn:focus-visible,
+  .app.variant-A .garment-add-cluster .garment-add:focus-visible { outline-color:Highlight; }
+}
+.app.variant-A .garment-card-image-unavailable,
+.app.variant-A .product-details-image .product-view-unavailable h3 { color:var(--photo-ink); }
+.app.variant-A .product-details-image .product-view-unavailable,
+.app.variant-A .product-details-image .product-view-unavailable p { color:var(--photo-muted); }
+.app.variant-A .saved-look-flatlay>p { color:var(--photo-muted); }
+.app.variant-A .saved-fit-thumbnail>svg { color:var(--photo-ink); }

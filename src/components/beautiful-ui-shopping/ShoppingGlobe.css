@@ -1,0 +1,8 @@
+.shopping-globe{display:block;flex:none;color:var(--muted);overflow:visible}
+.shopping-globe-inline{width:20px;height:20px}
+.shopping-globe-large{width:56px;height:56px}
+.shopping-globe-meridian{transform-origin:12px 12px;animation:shopping-meridian 1.8s ease-in-out infinite}
+.shopping-globe-large .shopping-globe-meridian{animation-duration:2.5s}
+.shopping-globe[data-paused=true] .shopping-globe-meridian{animation-play-state:paused}
+@keyframes shopping-meridian{0%,100%{transform:scaleX(1);opacity:.8}50%{transform:scaleX(.1);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.shopping-globe-meridian{animation:none;transform:scaleX(.55)}}
