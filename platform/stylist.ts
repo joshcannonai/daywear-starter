@@ -114,6 +114,10 @@ export interface SuggestOutfitsInput {
     temp_f?: number;
     temp_min_f?: number;
     temp_max_f?: number;
+    /** Alias for temp_max_f (daily forecast high). */
+    high_f?: number;
+    /** Alias for temp_min_f (daily forecast low). */
+    low_f?: number;
     conditions?: WeatherTag[];
   };
   occasion?: string;
@@ -218,6 +222,28 @@ function scoreItemForContext(
   return score;
 }
 
+function finiteNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
+/**
+ * Resolve the temperature used for outfit suggestions.
+ * Prefers temp_f, then the midpoint of a low/high pair (temp_min_f/temp_max_f or the
+ * low_f/high_f forecast aliases), then whichever single bound is given.
+ * Falls back to 68°F only when no temperature information is provided.
+ */
+export function resolveSuggestTempF(weather: SuggestOutfitsInput['weather']): number {
+  if (!weather) return 68;
+  const direct = finiteNumber(weather.temp_f);
+  if (direct !== undefined) return direct;
+  const low = finiteNumber(weather.temp_min_f) ?? finiteNumber(weather.low_f);
+  const high = finiteNumber(weather.temp_max_f) ?? finiteNumber(weather.high_f);
+  if (low !== undefined && high !== undefined) return Math.round((low + high) / 2);
+  if (high !== undefined) return high;
+  if (low !== undefined) return low;
+  return 68;
+}
+
 export function suggestOutfits(
   garments: GarmentRecord[],
   styleProfile: StyleProfile,
@@ -226,11 +252,9 @@ export function suggestOutfits(
   const count = Math.max(1, Math.min(12, input.count ?? 3));
   const reuseItems = input.reuse_items ?? true;
   const occasion = input.occasion?.trim() || 'everyday';
-  const tempF =
-    input.weather?.temp_f ??
-    (input.weather?.temp_min_f !== undefined && input.weather?.temp_max_f !== undefined
-      ? Math.round((input.weather.temp_min_f + input.weather.temp_max_f) / 2)
-      : 68);
+  const tempF = resolveSuggestTempF(input.weather);
+  const tempMinF = finiteNumber(input.weather?.temp_min_f) ?? finiteNumber(input.weather?.low_f);
+  const tempMaxF = finiteNumber(input.weather?.temp_max_f) ?? finiteNumber(input.weather?.high_f);
   const conditions: WeatherTag[] = input.weather?.conditions?.length
     ? input.weather.conditions
     : tempF >= 78
@@ -372,8 +396,8 @@ export function suggestOutfits(
       occasion: [occasion],
       weather: {
         temp_f: tempF,
-        temp_min_f: input.weather?.temp_min_f,
-        temp_max_f: input.weather?.temp_max_f,
+        temp_min_f: tempMinF,
+        temp_max_f: tempMaxF,
         conditions,
       },
       place: input.place,

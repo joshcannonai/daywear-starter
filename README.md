@@ -20,7 +20,7 @@ DayWear combines a visual wardrobe workspace (**Atelier**) with a structured sty
 Requires [Bun](https://bun.sh/) (`>= 1.2`).
 
 ```bash
-git clone <your-repo-url> daywear
+git clone https://github.com/joshcannonai/daywear-starter.git daywear
 cd daywear
 bun install
 cp .env.example .env.local

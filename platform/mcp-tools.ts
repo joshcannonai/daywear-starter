@@ -222,9 +222,19 @@ export const platformMcpTools: McpToolDefinition[] = [
   ),
   makeTool(
     'suggest_outfits',
-    'Compose weather-, formality-, and preference-aware outfit suggestions from owned pieces, avoiding stained/disliked items and reporting missing slot warnings.',
+    'Compose weather-, formality-, and preference-aware outfit suggestions from owned pieces, avoiding stained/disliked items and reporting missing slot warnings. weather accepts temp_f, or a daily low/high pair (temp_min_f/temp_max_f, or low_f/high_f); the midpoint is used when only a low and high are given.',
     {
-      weather: { type: 'object' },
+      weather: {
+        type: 'object',
+        properties: {
+          temp_f: { type: 'number', minimum: -60, maximum: 130 },
+          temp_min_f: { type: 'number', minimum: -60, maximum: 130 },
+          temp_max_f: { type: 'number', minimum: -60, maximum: 130 },
+          low_f: { type: 'number', minimum: -60, maximum: 130, description: 'Daily forecast low (alias for temp_min_f).' },
+          high_f: { type: 'number', minimum: -60, maximum: 130, description: 'Daily forecast high (alias for temp_max_f).' },
+          conditions: { type: 'array', items: { type: 'string' } },
+        },
+      },
       occasion: { type: 'string', maxLength: 120 },
       place: { type: 'string', maxLength: 120 },
       dates: { type: 'array', items: { type: 'string' } },

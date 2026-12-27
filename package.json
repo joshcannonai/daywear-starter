@@ -14,14 +14,15 @@
     "build:webmcp-host": "bun scripts/build-webmcp-host.ts --write"
   },
   "dependencies": {
+    "@mcp-b/webmcp-polyfill": "6.0.3",
+    "@nekuda/webmcp-sdk": "0.4.0",
     "@supabase/supabase-js": "^2.118.0",
     "firebase": "13.1.0",
     "lucide-react": "1.8.0",
     "react": "19.2.5",
     "react-dom": "19.2.5",
-    "three": "^0.186.1",
-    "@mcp-b/webmcp-polyfill": "6.0.3",
-    "@nekuda/webmcp-sdk": "0.4.0"
+    "sharp": "^0.34.0",
+    "three": "^0.186.1"
   },
   "devDependencies": {
     "@types/node": "24.12.2",

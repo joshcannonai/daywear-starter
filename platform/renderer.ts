@@ -965,8 +965,9 @@ async function getSharp(): Promise<SharpFactory | null> {
   if (!sharpLoader) {
     sharpLoader = (async () => {
       try {
-        const pkg: string = 'sharp';
-        const mod = await import(/* @vite-ignore */ pkg);
+        // Literal specifier so Vercel's Node file tracing bundles sharp (and its
+        // native @img/* binaries) into the serverless functions.
+        const mod = await import('sharp');
         return (mod.default ?? mod) as unknown as SharpFactory;
       } catch {
         return null;
