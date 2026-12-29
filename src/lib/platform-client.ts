@@ -8,6 +8,7 @@ import type {
   StyleProfile,
   WearEventType,
 } from '../../platform/schema';
+import type { OutfitSessionResponse } from '../../platform/service';
 
 export type PlatformTokenProvider = () => Promise<string | null>;
 
@@ -207,4 +208,51 @@ export const platformApi = {
         body: JSON.stringify({ size, actor: 'owner' }),
       },
     ),
+
+  getOutfitSession: (params: { outfitToken?: string; outfitId?: string }) => {
+    const query = new URLSearchParams();
+    if (params.outfitId) query.set('outfit_id', params.outfitId);
+    const qs = query.toString();
+    const headers: Record<string, string> = {};
+    if (params.outfitToken) {
+      headers['X-Daywear-Outfit-Token'] = params.outfitToken;
+    }
+    return apiJson<OutfitSessionResponse>(`/api/v1/outfit-session${qs ? `?${qs}` : ''}`, {
+      headers,
+    });
+  },
+
+  saveOutfitSession: (
+    payload: {
+      item_ids: string[];
+      name?: string;
+      occasion?: string;
+      place?: string;
+      weather?: {
+        temp_f?: number;
+        low_f?: number;
+        high_f?: number;
+        conditions?: string[];
+      };
+      notes?: string;
+    },
+    options?: { outfitToken?: string },
+  ) => {
+    const headers: Record<string, string> = {};
+    if (options?.outfitToken) {
+      headers['X-Daywear-Outfit-Token'] = options.outfitToken;
+    }
+    return apiJson<{
+      id: string;
+      app_url: string;
+      flatlay_url: string;
+      open_url?: string;
+      outfit: OutfitRecord;
+      revision: number;
+    }>('/api/v1/outfit-session/save', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+  },
 };

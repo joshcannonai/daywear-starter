@@ -139,7 +139,7 @@ export interface SuggestedOutfitDraft {
   score: number;
 }
 
-function targetFormalityForOccasion(occasion: string): Formality {
+export function targetFormalityForOccasion(occasion: string): Formality {
   const lower = occasion.toLowerCase();
   if (/wedding|formal|black tie|gala/i.test(lower)) return 'formal';
   if (/business|office|meeting|interview/i.test(lower)) return 'business';
@@ -149,7 +149,7 @@ function targetFormalityForOccasion(occasion: string): Formality {
   return 'casual';
 }
 
-function scoreItemForContext(
+export function scoreItemForContext(
   item: GarmentRecord,
   tempF: number,
   conditions: WeatherTag[],
@@ -232,6 +232,46 @@ function finiteNumber(value: unknown): number | undefined {
  * low_f/high_f forecast aliases), then whichever single bound is given.
  * Falls back to 68°F only when no temperature information is provided.
  */
+export function evaluateGarmentWeatherFit(
+  item: GarmentRecord,
+  weather?: SuggestOutfitsInput['weather'],
+): { weather_fit: boolean; weather_fit_label: string | null } {
+  const hasTemp =
+    weather !== undefined &&
+    (finiteNumber(weather.temp_f) !== undefined ||
+      finiteNumber(weather.temp_min_f) !== undefined ||
+      finiteNumber(weather.temp_max_f) !== undefined ||
+      finiteNumber(weather.low_f) !== undefined ||
+      finiteNumber(weather.high_f) !== undefined);
+  const conditions = weather?.conditions ?? [];
+  const hasWeather = hasTemp || conditions.length > 0;
+  if (!hasWeather) {
+    return { weather_fit: false, weather_fit_label: null };
+  }
+
+  const tempF = resolveSuggestTempF(weather);
+  const lowF = finiteNumber(weather?.temp_min_f) ?? finiteNumber(weather?.low_f) ?? tempF;
+  const highF = finiteNumber(weather?.temp_max_f) ?? finiteNumber(weather?.high_f) ?? tempF;
+
+  // Allow a slight comfort margin (5°F) and range overlap for daily low/high forecasts
+  const withinTemp =
+    (tempF >= item.temp_min_f - 5 && tempF <= item.temp_max_f + 5) ||
+    (item.temp_min_f <= highF + 4 && item.temp_max_f >= lowF - 4);
+
+  if (!withinTemp) {
+    return { weather_fit: false, weather_fit_label: null };
+  }
+
+  if (conditions.includes('rain') && item.layer_role === 'outer' && !item.weather_ok.includes('rain')) {
+    return { weather_fit: false, weather_fit_label: null };
+  }
+  if (conditions.includes('freezing') && item.layer_role === 'outer' && item.warmth < 4) {
+    return { weather_fit: false, weather_fit_label: null };
+  }
+
+  return { weather_fit: true, weather_fit_label: 'Weather fit' };
+}
+
 export function resolveSuggestTempF(weather: SuggestOutfitsInput['weather']): number {
   if (!weather) return 68;
   const direct = finiteNumber(weather.temp_f);

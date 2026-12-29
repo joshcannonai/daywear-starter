@@ -15,6 +15,16 @@ DayWear combines a visual wardrobe workspace (**Atelier**) with a structured sty
 
 ---
 
+## Cross-Agent Outfit Preview + Interactive Swap
+
+DayWear works across any MCP-capable agent (Grok Bot, Codex, Claude, ChatGPT) without relying on a host-specific widget runtime:
+
+- **Stacked PNG Preview (default)**: `render_outfit` defaults to the `stacked` layout — a top row of piece thumbnails over a single layered silhouette stacked top-to-bottom as worn (using `sharp` and bundled Inter vector outlines via `opentype.js`). `classic`, `editorial`, and `grid` layouts remain available.
+- **Deep-Linked Interactive Swap Page (`/o/<token>`)**: `suggest_outfits` and `render_outfit` return an `open_url` deep link signed with an expiring HMAC-SHA256 token (configured via `DAYWEAR_SHARE_SIGNING_SECRET` or `DAYWEAR_AGENT_API_KEY`, failing closed when unset). Opening the link loads a mobile-first page where you can tap any garment slot to swap weather-ranked alternatives from your closet and save the final outfit.
+- **Strict Scoped Auth**: Unauthenticated requests and invalid/expired tokens are rejected (`401`), and outfit-swap tokens are strictly scoped to `/api/v1/outfit-session` and `/api/v1/outfit-session/save` (never granting access to other `/api/v1/*` endpoints).
+
+---
+
 ## 5-Minute Quickstart
 
 Requires [Bun](https://bun.sh/) (`>= 1.2`).

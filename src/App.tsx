@@ -4,6 +4,7 @@ import { BodyMeasurementsForm } from './components/FitProfile';
 import { AccountProvider, AccountSettings, useAccount } from './components/account-session';
 import { BrowserSignIn } from './components/BrowserSignIn';
 import AgentConnection from './components/AgentConnection';
+import { OutfitSwapPage } from './components/OutfitSwapPage';
 import { useWardrobePageTools } from './lib/use-wardrobe-page-tools';
 const WebMCPReview=import.meta.env.DEV?lazy(()=>import('./components/WebMCPReview')):null;
 import { isAuthCallback } from './lib/google-auth';
@@ -106,7 +107,22 @@ function DemoDialogs({modal,demo,onClose,onInspect,onUseFit,myCloset,sync}:{onUs
  if(modal==='capture')return <GarmentUpload demo={demo} onClose={onClose} onSample={()=>{demo.setStage('capture');onClose()}}/>;
  return null;
 }
-export default function App(){return new URLSearchParams(window.location.search).get('browser-sign-in')==='1'?<BrowserSignIn/>:<AccountProvider>{window.location.pathname==='/agent-connect'?<AgentConnectionPage/>:<DaywearApp/>}</AccountProvider>}
+function matchOutfitSwapRoute(pathname: string): { outfitToken?: string; outfitId?: string } | null {
+ const tokenMatch=/^\/o\/([^/]+)\/?$/.exec(pathname);
+ if(tokenMatch){
+  try{return {outfitToken:decodeURIComponent(tokenMatch[1])};}catch{return {outfitToken:tokenMatch[1]};}
+ }
+ const outfitMatch=/^\/outfit\/([^/]+)\/?$/.exec(pathname);
+ if(outfitMatch){
+  try{return {outfitId:decodeURIComponent(outfitMatch[1])};}catch{return {outfitId:outfitMatch[1]};}
+ }
+ return null;
+}
+export default function App(){
+ if(new URLSearchParams(window.location.search).get('browser-sign-in')==='1')return <BrowserSignIn/>;
+ const swapRoute=matchOutfitSwapRoute(window.location.pathname);
+ return <AccountProvider>{swapRoute?<OutfitSwapPage outfitToken={swapRoute.outfitToken} outfitId={swapRoute.outfitId}/>:window.location.pathname==='/agent-connect'?<AgentConnectionPage/>:<DaywearApp/>}</AccountProvider>;
+}
 function AgentConnectionPage(){
  const account=useAccount();
  const [theme]=useState(()=>window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');

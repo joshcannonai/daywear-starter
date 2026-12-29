@@ -2,7 +2,7 @@ import type { Plugin } from 'vite';
 import { handleProductImport } from './product-import';
 import { createLookShareHandler } from './look-share';
 import { createDaywearMcpHandler } from './daywear-mcp';
-import { createPlatformRestHandler } from '../platform/rest';
+import { authorizeApiV1Request, createPlatformRestHandler } from '../platform/rest';
 import { DaywearPlatformService } from '../platform/service';
 import { createConfiguredPlatformStore } from '../platform/store';
 import { authErrorResponse, authorizeVercelRequest } from '../platform/vercel-auth';
@@ -65,9 +65,11 @@ export function wardrobePlugin(): Plugin {
 
       let response: Response | null;
       if (isPlatformRest) {
-        const auth = await authorizeVercelRequest(request, { env: process.env });
+        const auth = await authorizeApiV1Request(request, { env: process.env });
         response = auth.ok
-          ? await platformRest(request, auth.accountId, auth.actor)
+          ? await platformRest(request, auth.accountId, auth.actor, {
+              outfitTokenPayload: auth.outfitTokenPayload,
+            })
           : authErrorResponse(auth);
       } else if (isAgentMcp) {
         response = await agentMcp(request);

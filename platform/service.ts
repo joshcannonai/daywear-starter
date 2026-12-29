@@ -4,6 +4,11 @@ import path from 'node:path';
 import { fetchPublic, parseProduct } from '../server/product-import.js';
 import { enrichCatalogItem, getUncertainFields, type RawCatalogItem } from './enrichment.js';
 import {
+  type OutfitTokenPayload,
+  type OutfitTokenWeather,
+  buildOutfitDeepLink,
+} from './outfit-token.js';
+import {
   type FlatlayRenderResult,
   candidateToRenderItem,
   garmentToRenderItem,
@@ -50,15 +55,162 @@ import {
   type SuggestOutfitsInput,
   buildPackListData,
   computeSlotWarnings,
+  evaluateGarmentWeatherFit,
   inferSlotsFromGarments,
+  resolveSuggestTempF,
+  scoreItemForContext,
   suggestOutfits,
+  targetFormalityForOccasion,
 } from './stylist.js';
+
+export const DEFAULT_APP_ORIGIN = 'https://daywear.vercel.app';
+
+export const SWAP_SLOTS = ['top', 'layer', 'bottom', 'footwear', 'accessory', 'headwear'] as const;
+export type SwapSlotKey = (typeof SWAP_SLOTS)[number];
+
+export interface OutfitSessionGarment extends GarmentRecord {
+  resolved_photo_url: string | null;
+  slot: SwapSlotKey;
+}
+
+export interface OutfitSessionCandidate extends OutfitSessionGarment {
+  score: number;
+  weather_fit: boolean;
+  weather_fit_label: string | null;
+}
+
+export interface OutfitSessionResponse {
+  session: {
+    title: string;
+    occasion?: string;
+    place?: string;
+    weather?: OutfitTokenWeather;
+    initial_item_ids: string[];
+    expires_at: string | null;
+    outfit_id?: string;
+  };
+  current_items: OutfitSessionGarment[];
+  slots: Record<SwapSlotKey, OutfitSessionCandidate[]>;
+}
+
+const HEADWEAR_PATTERN = /\b(beanie|hat|cap|visor|bucket|fedora|beret|balaclava|trucker|snapback|toque)\b/i;
+
+export function classifySwapSlot(garment: GarmentRecord): SwapSlotKey {
+  const text = `${garment.name} ${garment.subtype}`;
+  if (
+    (garment.category === 'accessory' || garment.layer_role === 'accessory') &&
+    HEADWEAR_PATTERN.test(text)
+  ) {
+    return 'headwear';
+  }
+  if (garment.category === 'footwear' || garment.layer_role === 'footwear') {
+    return 'footwear';
+  }
+  if (garment.category === 'bottom' || garment.category === 'swim' || garment.layer_role === 'bottom') {
+    return 'bottom';
+  }
+  if (garment.category === 'outerwear' || garment.layer_role === 'outer' || garment.layer_role === 'mid') {
+    return 'layer';
+  }
+  if (garment.category === 'accessory' || garment.category === 'sock' || garment.layer_role === 'accessory') {
+    return 'accessory';
+  }
+  return 'top';
+}
+
+function resolveDisplayPhotoUrl(garment: GarmentRecord): string | null {
+  const candidates = [
+    garment.cutout_url,
+    garment.photo_url,
+    garment.views?.front,
+    garment.retailerImages?.find(img => img.sourceImageUrl && /^https?:\/\//i.test(img.sourceImageUrl))
+      ?.sourceImageUrl,
+  ];
+  for (const raw of candidates) {
+    if (typeof raw !== 'string') continue;
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith('asset:')) continue;
+    if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+      return trimmed;
+    }
+  }
+  return null;
+}
+
+function normalizeConditionStringsToTags(conditions?: string[]): WeatherTag[] {
+  if (!conditions?.length) return [];
+  const tags = new Set<WeatherTag>();
+  for (const raw of conditions) {
+    const lower = raw.toLowerCase();
+    if (/\bfreez/.test(lower)) tags.add('freezing');
+    if (/\bsnow/.test(lower)) tags.add('snow');
+    if (/\brain|shower|drizzle|storm/.test(lower)) tags.add('rain');
+    if (/\bwind|breez|gust/.test(lower)) tags.add('wind');
+    if (/\bhumid|muggy/.test(lower)) tags.add('humid');
+    if (/\bhot|heat|warm/.test(lower)) tags.add('hot');
+    if (/\bcold|chill|cool/.test(lower)) tags.add('cold');
+    if (/\bsun|clear/.test(lower)) tags.add('sun');
+    if (/\bmild|cloud|overcast|partly/.test(lower)) tags.add('mild');
+  }
+  return [...tags];
+}
+
+function formatWeatherSubtitleParts(
+  weather?: {
+    temp_f?: number;
+    temp_min_f?: number;
+    temp_max_f?: number;
+    low_f?: number;
+    high_f?: number;
+    conditions?: string[];
+  },
+): string[] {
+  if (!weather) return [];
+  const parts: string[] = [];
+  const low = weather.low_f ?? weather.temp_min_f;
+  const high = weather.high_f ?? weather.temp_max_f;
+  if (typeof low === 'number' && typeof high === 'number') {
+    parts.push(`${Math.round(low)}–${Math.round(high)}°F`);
+  } else if (typeof weather.temp_f === 'number') {
+    parts.push(`${Math.round(weather.temp_f)}°F`);
+  } else if (typeof high === 'number') {
+    parts.push(`${Math.round(high)}°F`);
+  } else if (typeof low === 'number') {
+    parts.push(`${Math.round(low)}°F`);
+  }
+  if (weather.conditions?.length) {
+    parts.push(weather.conditions.slice(0, 2).join(', '));
+  }
+  return parts;
+}
+
+function toTokenWeather(
+  weather?: {
+    temp_f?: number;
+    temp_min_f?: number;
+    temp_max_f?: number;
+    low_f?: number;
+    high_f?: number;
+    conditions?: string[];
+  },
+): OutfitTokenWeather | undefined {
+  if (!weather) return undefined;
+  const out: OutfitTokenWeather = {};
+  if (typeof weather.temp_f === 'number' && Number.isFinite(weather.temp_f)) out.temp_f = weather.temp_f;
+  const low = weather.low_f ?? weather.temp_min_f;
+  const high = weather.high_f ?? weather.temp_max_f;
+  if (typeof low === 'number' && Number.isFinite(low)) out.low_f = low;
+  if (typeof high === 'number' && Number.isFinite(high)) out.high_f = high;
+  if (weather.conditions?.length) out.conditions = [...weather.conditions];
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 export interface PlatformServiceOptions {
   store: PlatformStore;
   appOrigin?: string;
   apiOrigin?: string;
   repoRoot?: string;
+  env?: Record<string, string | undefined>;
   now?: () => string;
   fetchPublic?: typeof fetchPublic;
 }
@@ -68,16 +220,42 @@ export class DaywearPlatformService {
   private readonly appOrigin: string;
   private readonly apiOrigin: string;
   private readonly repoRoot: string;
+  private readonly env?: Record<string, string | undefined>;
   private readonly now: () => string;
   private readonly urlFetcher: typeof fetchPublic;
 
   constructor(options: PlatformServiceOptions) {
     this.store = options.store;
-    this.appOrigin = (options.appOrigin ?? 'http://127.0.0.1:5176').replace(/\/$/, '');
+    this.env = options.env;
+    const configuredOrigin =
+      options.appOrigin ??
+      options.env?.DAYWEAR_APP_ORIGIN?.trim() ??
+      process.env.DAYWEAR_APP_ORIGIN?.trim() ??
+      DEFAULT_APP_ORIGIN;
+    this.appOrigin = configuredOrigin.replace(/\/$/, '');
     this.apiOrigin = (options.apiOrigin ?? '').replace(/\/$/, '');
     this.repoRoot = options.repoRoot ?? process.cwd();
     this.now = options.now ?? (() => new Date().toISOString());
     this.urlFetcher = options.fetchPublic ?? fetchPublic;
+  }
+
+  private getSigningEnv(): Record<string, string | undefined> {
+    return this.env ?? process.env;
+  }
+
+  private buildOpenUrl(input: {
+    accountId: string;
+    itemIds: string[];
+    title?: string;
+    occasion?: string;
+    place?: string;
+    weather?: OutfitTokenWeather;
+  }): string | null {
+    if (!input.itemIds.length) return null;
+    return buildOutfitDeepLink(this.appOrigin, input, {
+      env: this.getSigningEnv(),
+      nowMs: Date.parse(this.now()) || Date.now(),
+    });
   }
 
   private flatlayUrl(outfitId: string): string {
@@ -763,7 +941,7 @@ export class DaywearPlatformService {
         product: sanitizeCommercePrice(gc.product),
       })),
       flatlay_url: this.flatlayUrl(id),
-      layout: input.layout ?? 'classic',
+      layout: input.layout ?? 'stacked',
       status: input.status ?? (createdBy === 'owner' ? 'saved' : 'proposed'),
       favorite: Boolean(input.favorite),
       rating: input.rating ?? null,
@@ -852,48 +1030,78 @@ export class DaywearPlatformService {
       gap_candidates?: GapCandidate[];
       layout?: OutfitLayout;
       title?: string;
+      occasion?: string;
+      place?: string;
+      weather?: {
+        temp_f?: number;
+        low_f?: number;
+        high_f?: number;
+        temp_min_f?: number;
+        temp_max_f?: number;
+        conditions?: string[];
+      };
       include_svg?: boolean;
     },
-  ): Promise<FlatlayRenderResult & { outfit_id?: string; flatlay_url?: string; png_base64: string }> {
+  ): Promise<
+    FlatlayRenderResult & {
+      outfit_id?: string;
+      flatlay_url?: string;
+      open_url?: string;
+      png_base64: string;
+    }
+  > {
     const state = await this.store.load(accountId);
     const byId = new Map(state.garments.map(g => [g.id, g]));
 
     let title = input.title ?? 'DayWear Fit';
-    let subtitle: string | undefined;
-    let layout: OutfitLayout = input.layout ?? 'classic';
+    let layout: OutfitLayout = input.layout ?? 'stacked';
     let itemIds = input.item_ids ?? [];
     let gapCandidates = input.gap_candidates ?? [];
     let warnings: string[] = [];
     let outfitId: string | undefined;
+    let occasion = input.occasion?.trim() || undefined;
+    let place = input.place?.trim() || undefined;
+    let weather = toTokenWeather(input.weather);
 
     if (input.outfit_id) {
       const outfit = state.outfits.find(o => o.id === input.outfit_id);
       if (!outfit) throw new Error(`Outfit not found: ${input.outfit_id}`);
       outfitId = outfit.id;
       title = input.title ?? outfit.name;
-      layout = input.layout ?? outfit.layout;
+      layout = input.layout ?? outfit.layout ?? 'stacked';
       itemIds = outfit.itemIds;
       gapCandidates = [...outfit.gap_candidates, ...gapCandidates];
       warnings = outfit.warnings;
-      const parts = [
-        outfit.context?.place,
-        outfit.context?.weather?.temp_f !== undefined ? `${outfit.context.weather.temp_f}°F` : undefined,
-        outfit.context?.occasion?.join(', '),
-      ].filter(Boolean);
-      if (parts.length) subtitle = parts.join(' · ');
+      if (!occasion && outfit.context?.occasion?.length) {
+        occasion = outfit.context.occasion.join(', ');
+      }
+      if (!place && outfit.context?.place) {
+        place = outfit.context.place;
+      }
+      if (!weather && outfit.context?.weather) {
+        weather = toTokenWeather(outfit.context.weather);
+      }
     }
 
+    const ownedItems = itemIds
+      .map(id => byId.get(id))
+      .filter((g): g is GarmentRecord => Boolean(g));
     const renderItems = [
-      ...itemIds
-        .map(id => byId.get(id))
-        .filter((g): g is GarmentRecord => Boolean(g))
-        .map(g => garmentToRenderItem(g)),
+      ...ownedItems.map(g => garmentToRenderItem(g)),
       ...gapCandidates.map(gc => candidateToRenderItem(gc)),
     ];
 
     if (renderItems.length === 0) {
       throw new Error('Provide a valid outfit_id or at least one item_id / gap_candidate to render.');
     }
+
+    const subtitleParts = [
+      ...formatWeatherSubtitleParts(weather),
+      place,
+      occasion,
+      `${renderItems.length} ${renderItems.length === 1 ? 'piece' : 'pieces'}`,
+    ].filter(Boolean);
+    const subtitle = subtitleParts.join(' · ');
 
     const rendered = await renderFlatlayPng({
       title,
@@ -904,9 +1112,19 @@ export class DaywearPlatformService {
       repoRoot: this.repoRoot,
     });
 
+    const openUrl = this.buildOpenUrl({
+      accountId,
+      itemIds: ownedItems.map(g => g.id),
+      title,
+      occasion,
+      place,
+      weather,
+    });
+
     return {
       ...rendered,
       ...(outfitId ? { outfit_id: outfitId, flatlay_url: this.flatlayUrl(outfitId) } : {}),
+      ...(openUrl ? { open_url: openUrl } : {}),
       png_base64: Buffer.from(rendered.png).toString('base64'),
     };
   }
@@ -914,11 +1132,238 @@ export class DaywearPlatformService {
   // 11. suggest_outfits
   async suggestOutfits(accountId: string, input: SuggestOutfitsInput) {
     const state = await this.store.load(accountId);
-    const suggestions = suggestOutfits(state.garments, state.style_profile, input);
+    const rawSuggestions = suggestOutfits(state.garments, state.style_profile, input);
+    const suggestions = rawSuggestions.map(draft => {
+      const openUrl = this.buildOpenUrl({
+        accountId,
+        itemIds: draft.itemIds,
+        title: draft.name,
+        occasion: input.occasion?.trim() || draft.context.occasion?.[0],
+        place: input.place?.trim() || draft.context.place,
+        weather: toTokenWeather(input.weather ?? draft.context.weather),
+      });
+      return {
+        ...draft,
+        ...(openUrl ? { open_url: openUrl } : {}),
+      };
+    });
     return {
       suggestions,
       count: suggestions.length,
       revision: state.revision,
+    };
+  }
+
+  // Interactive outfit swap session (for /o/<token> and /outfit/<id>)
+  async getOutfitSession(
+    accountId: string,
+    input: {
+      tokenPayload?: OutfitTokenPayload;
+      outfitId?: string;
+      itemIds?: string[];
+      title?: string;
+      occasion?: string;
+      place?: string;
+      weather?: OutfitTokenWeather;
+    } = {},
+  ): Promise<OutfitSessionResponse> {
+    const state = await this.store.load(accountId);
+    const byId = new Map(state.garments.map(g => [g.id, g]));
+
+    let title = input.title?.trim() || 'DayWear Fit';
+    let occasion = input.occasion?.trim() || undefined;
+    let place = input.place?.trim() || undefined;
+    let weather = input.weather;
+    let initialItemIds: string[] = [];
+    let expiresAt: string | null = null;
+    let outfitId: string | undefined;
+
+    if (input.tokenPayload) {
+      const p = input.tokenPayload;
+      initialItemIds = [...p.itemIds];
+      title = p.title?.trim() || 'DayWear Fit';
+      occasion = p.occasion?.trim() || undefined;
+      place = p.place?.trim() || undefined;
+      weather = p.weather;
+      expiresAt = new Date(p.exp * 1000).toISOString();
+    } else if (input.outfitId) {
+      const outfit = state.outfits.find(o => o.id === input.outfitId);
+      if (!outfit) throw new Error(`Outfit not found: ${input.outfitId}`);
+      outfitId = outfit.id;
+      title = outfit.name;
+      initialItemIds = [...outfit.itemIds];
+      occasion = outfit.context?.occasion?.[0];
+      place = outfit.context?.place;
+      weather = toTokenWeather(outfit.context?.weather);
+    } else if (input.itemIds?.length) {
+      initialItemIds = [...input.itemIds];
+    } else {
+      throw new Error('Provide an outfit token or outfit_id.');
+    }
+
+    const toSessionGarment = (garment: GarmentRecord): OutfitSessionGarment => {
+      const sanitized = sanitizeCommercePrice(garment);
+      return {
+        ...sanitized,
+        resolved_photo_url: resolveDisplayPhotoUrl(sanitized),
+        slot: classifySwapSlot(sanitized),
+      };
+    };
+
+    const currentItems: OutfitSessionGarment[] = initialItemIds
+      .map(id => byId.get(id))
+      .filter((g): g is GarmentRecord => Boolean(g))
+      .map(toSessionGarment);
+
+    const weatherTags = normalizeConditionStringsToTags(weather?.conditions);
+    const stylistWeather: SuggestOutfitsInput['weather'] = weather
+      ? {
+          temp_f: weather.temp_f,
+          low_f: weather.low_f,
+          high_f: weather.high_f,
+          conditions: weatherTags.length ? weatherTags : undefined,
+        }
+      : undefined;
+    const tempF = resolveSuggestTempF(stylistWeather);
+    const effectiveConditions: WeatherTag[] = weatherTags.length
+      ? weatherTags
+      : tempF >= 78
+        ? ['hot', 'sun']
+        : tempF <= 42
+          ? ['cold', 'wind']
+          : ['mild'];
+    const targetFormality = targetFormalityForOccasion(occasion || 'everyday');
+    const preferredIds = new Set(initialItemIds);
+
+    const slots: Record<SwapSlotKey, OutfitSessionCandidate[]> = {
+      top: [],
+      layer: [],
+      bottom: [],
+      footwear: [],
+      accessory: [],
+      headwear: [],
+    };
+
+    const ownedEligible = state.garments.filter(
+      g =>
+        g.wardrobe_status === 'owned' &&
+        g.condition !== 'stained' &&
+        g.condition !== 'damaged' &&
+        g.preference !== 'disliked' &&
+        g.laundry_status !== 'laundry',
+    );
+
+    for (const garment of ownedEligible) {
+      const slot = classifySwapSlot(garment);
+      const score = scoreItemForContext(
+        garment,
+        tempF,
+        effectiveConditions,
+        occasion || 'everyday',
+        targetFormality,
+        preferredIds,
+        state.style_profile,
+      );
+      const { weather_fit, weather_fit_label } = evaluateGarmentWeatherFit(garment, stylistWeather);
+      slots[slot].push({
+        ...toSessionGarment(garment),
+        score,
+        weather_fit,
+        weather_fit_label,
+      });
+    }
+
+    for (const slotKey of SWAP_SLOTS) {
+      slots[slotKey].sort(
+        (a, b) =>
+          Number(b.weather_fit) - Number(a.weather_fit) ||
+          b.score - a.score ||
+          a.id.localeCompare(b.id),
+      );
+    }
+
+    return {
+      session: {
+        title,
+        ...(occasion ? { occasion } : {}),
+        ...(place ? { place } : {}),
+        ...(weather ? { weather } : {}),
+        initial_item_ids: currentItems.map(g => g.id),
+        expires_at: expiresAt,
+        ...(outfitId ? { outfit_id: outfitId } : {}),
+      },
+      current_items: currentItems,
+      slots,
+    };
+  }
+
+  async saveOutfitSession(
+    accountId: string,
+    input: {
+      item_ids: string[];
+      name?: string;
+      occasion?: string;
+      place?: string;
+      weather?: {
+        temp_f?: number;
+        low_f?: number;
+        high_f?: number;
+        temp_min_f?: number;
+        temp_max_f?: number;
+        conditions?: string[];
+      };
+      notes?: string;
+    },
+    actor = 'owner',
+  ) {
+    if (!Array.isArray(input.item_ids) || input.item_ids.length === 0 || input.item_ids.length > 12) {
+      throw new Error('item_ids must contain between 1 and 12 garment IDs.');
+    }
+    const cleanedIds = input.item_ids.map(id => (typeof id === 'string' ? id.trim() : '')).filter(Boolean);
+    if (cleanedIds.length !== input.item_ids.length) {
+      throw new Error('Every item_id must be a non-empty string.');
+    }
+    const weatherTags = normalizeConditionStringsToTags(input.weather?.conditions);
+    const context: OutfitContext = {
+      ...(input.occasion?.trim() ? { occasion: [input.occasion.trim()] } : {}),
+      ...(input.place?.trim() ? { place: input.place.trim() } : {}),
+      ...(input.weather
+        ? {
+            weather: {
+              temp_f: input.weather.temp_f,
+              temp_min_f: input.weather.temp_min_f ?? input.weather.low_f,
+              temp_max_f: input.weather.temp_max_f ?? input.weather.high_f,
+              ...(weatherTags.length ? { conditions: weatherTags } : {}),
+            },
+          }
+        : {}),
+    };
+    const defaultName = input.place?.trim()
+      ? `${input.occasion?.trim() || 'Saved Fit'} · ${input.place.trim()}`
+      : input.occasion?.trim()
+        ? `${input.occasion.trim()} Fit`
+        : 'Saved DayWear Fit';
+
+    const created = await this.createOutfit(accountId, {
+      name: input.name?.trim() || defaultName,
+      note: input.notes?.trim() || '',
+      itemIds: cleanedIds,
+      context,
+      layout: 'stacked',
+      status: 'saved',
+      created_by: actor,
+    });
+    const openUrl = this.buildOpenUrl({
+      accountId,
+      itemIds: created.outfit.itemIds,
+      title: created.outfit.name,
+      occasion: input.occasion?.trim(),
+      place: input.place?.trim(),
+      weather: toTokenWeather(input.weather),
+    });
+    return {
+      ...created,
+      ...(openUrl ? { open_url: openUrl } : {}),
     };
   }
 

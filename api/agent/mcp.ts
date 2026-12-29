@@ -4,9 +4,7 @@ import { createConfiguredPlatformStore } from '../../platform/store.js';
 import { authorizeVercelRequest } from '../../platform/vercel-auth.js';
 
 const accountId = process.env.DAYWEAR_ACCOUNT_ID || 'owner-local';
-const appOrigin =
-  process.env.DAYWEAR_APP_ORIGIN ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : DAYWEAR_ORIGIN);
+const appOrigin = process.env.DAYWEAR_APP_ORIGIN?.trim() || DAYWEAR_ORIGIN;
 
 const allowedOrigins = [
   'https://chatgpt.com',

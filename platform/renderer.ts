@@ -473,6 +473,529 @@ function computeTileRects(count: number, layout: OutfitLayout, width: number, he
   });
 }
 
+type StackedZone = 'headwear' | 'base' | 'mid' | 'outer' | 'bottom' | 'footwear' | 'accessory';
+
+interface StackedPlacement {
+  itemIndex: number;
+  zone: StackedZone;
+  rect: BoxRect;
+  zOrder: number;
+}
+
+interface StackedLayoutGeometry {
+  stripRects: BoxRect[];
+  stageRect: BoxRect;
+  placements: StackedPlacement[];
+}
+
+const HEADWEAR_RE = /\b(beanie|hat|cap|visor|bucket|fedora|beret|balaclava|trucker|snapback|toque)\b/i;
+
+export function classifyStackedZone(item: RenderItemInput): StackedZone {
+  const slot = (item.slot ?? '').toLowerCase();
+  const cat = (item.category ?? '').toLowerCase();
+  const text = `${item.name} ${item.subtype ?? ''}`;
+
+  if (slot === 'headwear' || ((cat === 'accessory' || slot === 'accessory') && HEADWEAR_RE.test(text))) {
+    return 'headwear';
+  }
+  if (slot === 'footwear' || slot === 'shoes' || cat === 'footwear') {
+    return 'footwear';
+  }
+  if (slot === 'bottom' || cat === 'bottom' || cat === 'swim') {
+    return 'bottom';
+  }
+  if (slot === 'outer' || slot === 'layer' || cat === 'outerwear') {
+    return 'outer';
+  }
+  if (slot === 'mid') {
+    return 'mid';
+  }
+  if (slot === 'accessory' || cat === 'accessory' || cat === 'sock') {
+    return 'accessory';
+  }
+  return 'base';
+}
+
+function stackedSlotPillLabel(item: RenderItemInput, zone: StackedZone): string {
+  if (item.isCandidate) return 'CANDIDATE';
+  switch (zone) {
+    case 'headwear':
+      return 'HEADWEAR';
+    case 'base':
+      return 'TOP';
+    case 'mid':
+    case 'outer':
+      return 'LAYER';
+    case 'bottom':
+      return 'BOTTOM';
+    case 'footwear':
+      return 'SHOES';
+    case 'accessory':
+      return 'ACCESSORY';
+  }
+}
+
+function computeStackedGeometry(
+  items: RenderItemInput[],
+  width: number,
+  height: number,
+): StackedLayoutGeometry {
+  const padX = 44;
+  const availW = width - padX * 2;
+
+  // Top "PIECES" strip cards
+  const stripY = 140;
+  const stripH = 146;
+  const count = items.length;
+  const stripRects: BoxRect[] = [];
+  if (count > 0) {
+    const gap = count >= 5 ? 10 : 12;
+    const rawCardW = Math.floor((availW - gap * (count - 1)) / count);
+    const cardW = Math.max(72, Math.min(196, rawCardW));
+    for (let i = 0; i < count; i++) {
+      stripRects.push({
+        x: padX + i * (cardW + gap),
+        y: stripY,
+        w: cardW,
+        h: stripH,
+      });
+    }
+  }
+
+  // Main hero stage card
+  const stageRect: BoxRect = {
+    x: padX,
+    y: 306,
+    w: availW,
+    h: Math.max(400, height - 306 - 84),
+  };
+
+  const groups: Record<StackedZone, number[]> = {
+    headwear: [],
+    base: [],
+    mid: [],
+    outer: [],
+    bottom: [],
+    footwear: [],
+    accessory: [],
+  };
+
+  items.forEach((item, idx) => {
+    groups[classifyStackedZone(item)].push(idx);
+  });
+
+  const upperEntries: { idx: number; zone: 'base' | 'mid' | 'outer' }[] = [
+    ...groups.base.map(idx => ({ idx, zone: 'base' as const })),
+    ...groups.mid.map(idx => ({ idx, zone: 'mid' as const })),
+    ...groups.outer.map(idx => ({ idx, zone: 'outer' as const })),
+  ];
+
+  const hasHeadwear = groups.headwear.length > 0;
+  const hasUpper = upperEntries.length > 0;
+  const hasBottom = groups.bottom.length > 0;
+  const hasFootwear = groups.footwear.length > 0;
+  const hasAccessories = groups.accessory.length > 0;
+
+  const innerPadY = 26;
+  const innerY = stageRect.y + innerPadY;
+  const innerH = stageRect.h - innerPadY * 2;
+
+  // Natural zone heights & overlaps (16-24px natural overlap between upper and lower body)
+  const baseHeadH = hasHeadwear ? 104 : 0;
+  const baseUpperH = hasUpper ? 312 : 0;
+  const baseBottomH = hasBottom ? 326 : 0;
+  const baseFootH = hasFootwear ? 132 : 0;
+
+  const headToUpperGap = hasHeadwear && hasUpper ? 4 : 0;
+  const upperToBottomOverlap = hasUpper && hasBottom ? -20 : 0;
+  const bottomToFootGap = hasBottom && hasFootwear ? 6 : 0;
+  const upperToFootGap = !hasBottom && hasUpper && hasFootwear ? 14 : 0;
+
+  const naturalTotal =
+    baseHeadH +
+    headToUpperGap +
+    baseUpperH +
+    upperToBottomOverlap +
+    baseBottomH +
+    bottomToFootGap +
+    upperToFootGap +
+    baseFootH;
+
+  let scale = 1;
+  if (naturalTotal > 0) {
+    if (naturalTotal > innerH) {
+      scale = innerH / naturalTotal;
+    } else {
+      scale = Math.min(1.12, innerH / naturalTotal);
+    }
+  }
+
+  const headH = Math.round(baseHeadH * scale);
+  const upperH = Math.round(baseUpperH * scale);
+  const bottomH = Math.round(baseBottomH * scale);
+  const footH = Math.round(baseFootH * scale);
+  const overlapPx = hasUpper && hasBottom ? Math.round(-Math.max(16, Math.min(24, 20 * scale))) : 0;
+  const gapHead = hasHeadwear && hasUpper ? Math.round(headToUpperGap * scale) : 0;
+  const gapFoot = hasBottom && hasFootwear ? Math.round(bottomToFootGap * scale) : hasUpper && !hasBottom && hasFootwear ? Math.round(upperToFootGap * scale) : 0;
+
+  const totalH = headH + gapHead + upperH + overlapPx + bottomH + gapFoot + footH;
+  let cursorY = innerY + Math.max(0, Math.floor((innerH - totalH) / 2));
+
+  const mainCenterX = hasAccessories
+    ? Math.round(stageRect.x + stageRect.w * 0.41)
+    : Math.round(stageRect.x + stageRect.w * 0.5);
+  const mainSpanW = hasAccessories ? Math.round(stageRect.w * 0.64) : Math.round(stageRect.w * 0.82);
+
+  const placements: StackedPlacement[] = [];
+
+  // Headwear zone (zOrder: 60)
+  if (hasHeadwear) {
+    const hwW = Math.min(186, Math.round(mainSpanW * 0.36));
+    groups.headwear.forEach((itemIndex, i) => {
+      const offsetX = groups.headwear.length > 1 ? (i - (groups.headwear.length - 1) / 2) * 56 : 0;
+      placements.push({
+        itemIndex,
+        zone: 'headwear',
+        rect: {
+          x: Math.round(mainCenterX - hwW / 2 + offsetX),
+          y: cursorY,
+          w: hwW,
+          h: headH,
+        },
+        zOrder: 60 + i,
+      });
+    });
+    cursorY += headH + gapHead;
+  }
+
+  // Upper body zone (base zOrder: 30, mid zOrder: 40, outer zOrder: 50)
+  if (hasUpper) {
+    const upperCount = upperEntries.length;
+    if (upperCount === 1) {
+      const uW = Math.min(350, Math.round(mainSpanW * 0.66));
+      placements.push({
+        itemIndex: upperEntries[0].idx,
+        zone: upperEntries[0].zone,
+        rect: {
+          x: Math.round(mainCenterX - uW / 2),
+          y: cursorY,
+          w: uW,
+          h: upperH,
+        },
+        zOrder: upperEntries[0].zone === 'outer' ? 50 : upperEntries[0].zone === 'mid' ? 40 : 30,
+      });
+    } else if (upperCount === 2) {
+      const pieceW = Math.min(300, Math.round(mainSpanW * 0.54));
+      const shift = Math.min(82, Math.round(pieceW * 0.27));
+      // Base/first slightly left & behind; outer/layer slightly right & overlapping in front
+      placements.push({
+        itemIndex: upperEntries[0].idx,
+        zone: upperEntries[0].zone,
+        rect: {
+          x: Math.round(mainCenterX - pieceW / 2 - shift),
+          y: cursorY + 4,
+          w: pieceW,
+          h: Math.max(80, upperH - 8),
+        },
+        zOrder: 30,
+      });
+      placements.push({
+        itemIndex: upperEntries[1].idx,
+        zone: upperEntries[1].zone,
+        rect: {
+          x: Math.round(mainCenterX - pieceW / 2 + shift),
+          y: cursorY,
+          w: pieceW,
+          h: upperH,
+        },
+        zOrder: 50,
+      });
+    } else {
+      const pieceW = Math.min(256, Math.round(mainSpanW * 0.46));
+      const maxSpread = Math.min(118, Math.round((mainSpanW - pieceW) / 2));
+      upperEntries.forEach((entry, i) => {
+        const frac = upperCount > 1 ? (i / (upperCount - 1)) * 2 - 1 : 0; // -1 .. +1
+        const offsetX = Math.round(frac * maxSpread);
+        const z = entry.zone === 'outer' ? 50 + i : entry.zone === 'mid' ? 40 + i : 30 + i;
+        placements.push({
+          itemIndex: entry.idx,
+          zone: entry.zone,
+          rect: {
+            x: Math.round(mainCenterX - pieceW / 2 + offsetX),
+            y: cursorY + (i === 0 ? 6 : 0),
+            w: pieceW,
+            h: upperH - (i === 0 ? 6 : 0),
+          },
+          zOrder: z,
+        });
+      });
+    }
+    cursorY += upperH + overlapPx;
+  }
+
+  // Lower body zone (zOrder: 10 — behind top hem so top overlaps naturally)
+  if (hasBottom) {
+    const bW = Math.min(330, Math.round(mainSpanW * 0.6));
+    groups.bottom.forEach((itemIndex, i) => {
+      const offsetX = groups.bottom.length > 1 ? (i - (groups.bottom.length - 1) / 2) * 70 : 0;
+      placements.push({
+        itemIndex,
+        zone: 'bottom',
+        rect: {
+          x: Math.round(mainCenterX - bW / 2 + offsetX),
+          y: cursorY,
+          w: bW,
+          h: bottomH,
+        },
+        zOrder: 10 + i,
+      });
+    });
+    cursorY += bottomH + gapFoot;
+  }
+
+  // Footwear zone (zOrder: 20)
+  if (hasFootwear) {
+    const fW = Math.min(264, Math.round(mainSpanW * 0.48));
+    groups.footwear.forEach((itemIndex, i) => {
+      const offsetX = groups.footwear.length > 1 ? (i - (groups.footwear.length - 1) / 2) * 80 : 0;
+      placements.push({
+        itemIndex,
+        zone: 'footwear',
+        rect: {
+          x: Math.round(mainCenterX - fW / 2 + offsetX),
+          y: cursorY,
+          w: fW,
+          h: footH,
+        },
+        zOrder: 20 + i,
+      });
+    });
+  }
+
+  // Accessories neatly placed to the right side of the silhouette (zOrder: 70)
+  if (hasAccessories) {
+    const accCount = groups.accessory.length;
+    const accColX = Math.round(stageRect.x + stageRect.w * 0.74);
+    const accW = Math.min(168, Math.round(stageRect.w * 0.22));
+    const accGap = 18;
+    const maxSlotH = Math.min(156, Math.floor((innerH - 80 - accGap * Math.max(0, accCount - 1)) / accCount));
+    const totalAccH = accCount * maxSlotH + accGap * Math.max(0, accCount - 1);
+    const accStartY = Math.round(stageRect.y + (stageRect.h - totalAccH) / 2);
+
+    groups.accessory.forEach((itemIndex, i) => {
+      placements.push({
+        itemIndex,
+        zone: 'accessory',
+        rect: {
+          x: accColX,
+          y: accStartY + i * (maxSlotH + accGap),
+          w: accW,
+          h: maxSlotH,
+        },
+        zOrder: 70 + i,
+      });
+    });
+  }
+
+  // Sort back-to-front by zOrder
+  placements.sort((a, b) => a.zOrder - b.zOrder);
+
+  return { stripRects, stageRect, placements };
+}
+
+function renderGarmentSilhouetteSvg(
+  zone: StackedZone,
+  rect: BoxRect,
+  swatch: string,
+  label: string,
+): string {
+  const cx = rect.x + rect.w / 2;
+  const cy = rect.y + rect.h / 2;
+  const rx = rect.x + Math.round(rect.w * 0.16);
+  const ry = rect.y + Math.round(rect.h * 0.08);
+  const rw = Math.round(rect.w * 0.68);
+  const rh = Math.round(rect.h * 0.82);
+
+  let shape = '';
+  if (zone === 'headwear') {
+    const r = Math.min(rw * 0.42, rh * 0.42);
+    shape = `<path d="M ${cx - r} ${cy + r * 0.45} A ${r} ${r} 0 0 1 ${cx + r} ${cy + r * 0.45} Z" fill="${swatch}" fill-opacity="0.88" stroke="#e2ded5" stroke-width="1.5"/>
+      <rect x="${cx - r * 1.06}" y="${cy + r * 0.35}" width="${r * 2.12}" height="${Math.max(10, r * 0.32)}" rx="5" fill="${swatch}" fill-opacity="0.95"/>`;
+  } else if (zone === 'base' || zone === 'mid' || zone === 'outer') {
+    const shoulderY = ry + rh * 0.14;
+    const sleeveBottomY = ry + rh * (zone === 'outer' ? 0.66 : 0.44);
+    const bodyLeft = cx - rw * 0.34;
+    const bodyRight = cx + rw * 0.34;
+    const sleeveLeft = rx;
+    const sleeveRight = rx + rw;
+    const hemY = ry + rh;
+    shape = `<path d="M ${cx - rw * 0.15} ${ry} Q ${cx} ${ry + rh * 0.09} ${cx + rw * 0.15} ${ry} L ${sleeveRight} ${shoulderY} L ${sleeveRight - rw * 0.08} ${sleeveBottomY} L ${bodyRight} ${ry + rh * 0.36} L ${bodyRight} ${hemY} L ${bodyLeft} ${hemY} L ${bodyLeft} ${ry + rh * 0.36} L ${sleeveLeft + rw * 0.08} ${sleeveBottomY} L ${sleeveLeft} ${shoulderY} Z" fill="${swatch}" fill-opacity="0.88" stroke="#e2ded5" stroke-width="1.5"/>`;
+  } else if (zone === 'bottom') {
+    const waistLeft = cx - rw * 0.34;
+    const waistRight = cx + rw * 0.34;
+    const crotchY = ry + rh * 0.34;
+    const hemY = ry + rh;
+    shape = `<path d="M ${waistLeft} ${ry} L ${waistRight} ${ry} L ${waistRight + rw * 0.04} ${hemY} L ${cx + rw * 0.05} ${hemY} L ${cx} ${crotchY} L ${cx - rw * 0.05} ${hemY} L ${waistLeft - rw * 0.04} ${hemY} Z" fill="${swatch}" fill-opacity="0.88" stroke="#e2ded5" stroke-width="1.5"/>`;
+  } else if (zone === 'footwear') {
+    const shoeW = Math.min(rw * 0.44, 96);
+    const shoeH = Math.min(rh * 0.56, 56);
+    const leftX = cx - shoeW - 8;
+    const rightX = cx + 8;
+    const sy = cy - shoeH / 2;
+    shape = `<rect x="${leftX}" y="${sy}" width="${shoeW}" height="${shoeH}" rx="${Math.round(shoeH * 0.36)}" fill="${swatch}" fill-opacity="0.88" stroke="#e2ded5" stroke-width="1.5"/>
+      <rect x="${rightX}" y="${sy}" width="${shoeW}" height="${shoeH}" rx="${Math.round(shoeH * 0.36)}" fill="${swatch}" fill-opacity="0.88" stroke="#e2ded5" stroke-width="1.5"/>`;
+  } else {
+    const r = Math.min(rw, rh) * 0.34;
+    shape = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${swatch}" fill-opacity="0.88" stroke="#e2ded5" stroke-width="1.5"/>
+      <circle cx="${cx}" cy="${cy}" r="${r + 7}" fill="none" stroke="${swatch}" stroke-opacity="0.25" stroke-width="1.5"/>`;
+  }
+
+  const fitted = fitText(label, 11, Math.max(48, rect.w - 20), { weight: 'semibold' }).text;
+  const pillW = Math.min(rect.w - 12, Math.ceil(measureText(fitted, 11, { weight: 'semibold' }) + 18));
+  const pillY = Math.min(rect.y + rect.h - 24, cy + 12);
+
+  return `<g>
+    ${shape}
+    <rect x="${Math.round(cx - pillW / 2)}" y="${Math.round(pillY)}" width="${pillW}" height="22" rx="11" fill="#ffffff" fill-opacity="0.92" stroke="#e2ded5" stroke-width="1"/>
+    ${outlineText(fitted, {
+      x: cx,
+      y: Math.round(pillY + 15),
+      fontSize: 11,
+      weight: 'semibold',
+      fill: '#57534e',
+      anchor: 'middle',
+    })}
+  </g>`;
+}
+
+function buildStackedSvg(
+  input: FlatlayRenderInput,
+  width: number,
+  height: number,
+  geometry: StackedLayoutGeometry,
+  resolvedAssets: (ResolvedImageAsset | null)[],
+  options: { embedDataUris?: boolean; hasEmbeddedOverride?: boolean[] } = {},
+): string {
+  const embedDataUris = options.embedDataUris ?? true;
+  const hasEmbedded =
+    options.hasEmbeddedOverride ?? resolvedAssets.map(asset => Boolean(asset));
+  const padX = 44;
+  const availW = width - padX * 2;
+  const title = fitText(input.title || 'DayWear Fit', 28, availW, { weight: 'semibold' }).text;
+  const subtitle = fitText(
+    input.subtitle || `${input.items.length} ${input.items.length === 1 ? 'piece' : 'pieces'} · stacked outfit`,
+    13.5,
+    availW,
+  ).text;
+
+  // Top "PIECES" strip cards
+  const stripCards = input.items.map((item, idx) => {
+    const rect = geometry.stripRects[idx];
+    if (!rect) return '';
+    const zone = classifyStackedZone(item);
+    const swatch = COLOR_SWATCH[item.color_primary] ?? '#6e6a62';
+    const isCandidate = Boolean(item.isCandidate);
+    const fill = isCandidate ? '#fffaf0' : '#ffffff';
+    const stroke = isCandidate ? '#b45309' : '#e2ded5';
+    const strokeDash = isCandidate ? ' stroke-dasharray="8 5" stroke-width="2"' : ' stroke-width="1.25"';
+
+    const pillLabel = fitText(
+      stackedSlotPillLabel(item, zone),
+      9.5,
+      Math.max(24, rect.w - 30),
+      { weight: 'semibold' },
+    ).text;
+    const pillW = Math.min(rect.w - 16, Math.max(42, Math.ceil(measureText(pillLabel, 9.5, { weight: 'semibold' }) + 16)));
+    const nameText = fitText(item.name, 11.5, Math.max(24, rect.w - 18), { weight: 'semibold' }).text;
+
+    const thumbX = rect.x + 10;
+    const thumbY = rect.y + 34;
+    const thumbW = Math.max(36, rect.w - 20);
+    const thumbH = 78;
+    const asset = resolvedAssets[idx];
+    const showPlaceholder = !hasEmbedded[idx];
+
+    const thumbImageTag =
+      embedDataUris && asset && !showPlaceholder
+        ? `<image href="data:${asset.mimeType};base64,${asset.buffer.toString('base64')}" x="${thumbX}" y="${thumbY}" width="${thumbW}" height="${thumbH}" preserveAspectRatio="xMidYMid meet"/>`
+        : '';
+
+    const thumbFallback = showPlaceholder
+      ? `<circle cx="${Math.round(thumbX + thumbW / 2)}" cy="${Math.round(thumbY + thumbH / 2)}" r="${Math.min(24, Math.round(Math.min(thumbW, thumbH) * 0.3))}" fill="${swatch}" fill-opacity="0.88"/>
+         <circle cx="${Math.round(thumbX + thumbW / 2)}" cy="${Math.round(thumbY + thumbH / 2)}" r="${Math.min(30, Math.round(Math.min(thumbW, thumbH) * 0.3) + 6)}" fill="none" stroke="${swatch}" stroke-opacity="0.25" stroke-width="1.5"/>`
+      : '';
+
+    return `<g>
+      <rect x="${rect.x}" y="${rect.y}" width="${rect.w}" height="${rect.h}" rx="14" fill="${fill}" stroke="${stroke}"${strokeDash}/>
+      <rect x="${rect.x + 9}" y="${rect.y + 9}" width="${pillW}" height="19" rx="9.5" fill="${isCandidate ? '#fef3c7' : '#f1efe9'}"/>
+      ${outlineText(pillLabel, {
+        x: rect.x + 17,
+        y: rect.y + 22,
+        fontSize: 9.5,
+        weight: 'semibold',
+        fill: isCandidate ? '#92400e' : '#57534e',
+      })}
+      ${thumbImageTag}
+      ${thumbFallback}
+      ${outlineText(nameText, {
+        x: rect.x + 9,
+        y: rect.y + rect.h - 12,
+        fontSize: 11.5,
+        weight: 'semibold',
+        fill: '#1c1917',
+      })}
+    </g>`;
+  });
+
+  // Main stacked hero stage items in back-to-front anatomical z-order
+  const stageItems = geometry.placements.map(placement => {
+    const item = input.items[placement.itemIndex];
+    if (!item) return '';
+    const asset = resolvedAssets[placement.itemIndex];
+    const showPlaceholder = !hasEmbedded[placement.itemIndex];
+    const { rect, zone } = placement;
+
+    if (showPlaceholder) {
+      const swatch = COLOR_SWATCH[item.color_primary] ?? '#6e6a62';
+      return renderGarmentSilhouetteSvg(zone, rect, swatch, item.name);
+    }
+    if (embedDataUris && asset) {
+      return `<image href="data:${asset.mimeType};base64,${asset.buffer.toString('base64')}" x="${rect.x}" y="${rect.y}" width="${rect.w}" height="${rect.h}" preserveAspectRatio="xMidYMid meet"/>`;
+    }
+    return '';
+  });
+
+  const pieceCaption = fitText(
+    input.items.map(item => item.name).join(' · '),
+    12,
+    availW,
+  ).text;
+
+  const hasMissing = hasEmbedded.some(v => !v);
+  const footerNote = fitText(
+    input.warnings?.length
+      ? `Open interactive link to swap pieces · Note: ${input.warnings[0]}`
+      : hasMissing
+        ? 'Open interactive link to swap pieces · Placeholder silhouette shown where photo is unavailable'
+        : 'Open interactive link to swap pieces',
+    11.5,
+    availW,
+  ).text;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+    <rect width="${width}" height="${height}" fill="#f7f6f2"/>
+    ${outlineText('DAYWEAR · YOUR FIT', { x: padX, y: 44, fontSize: 12, weight: 'bold', letterSpacing: 2, fill: '#78716c' })}
+    ${outlineText(title, { x: padX, y: 78, fontSize: 28, weight: 'semibold', fill: '#1c1917' })}
+    ${outlineText(subtitle, { x: padX, y: 102, fontSize: 13.5, fill: '#57534e' })}
+    ${outlineText('PIECES', { x: padX, y: 130, fontSize: 10, weight: 'bold', letterSpacing: 1.8, fill: '#78716c' })}
+    ${stripCards.join('\n')}
+    <rect x="${geometry.stageRect.x}" y="${geometry.stageRect.y}" width="${geometry.stageRect.w}" height="${geometry.stageRect.h}" rx="24" fill="#ffffff" stroke="#e2ded5" stroke-width="1.5"/>
+    ${stageItems.join('\n')}
+    ${outlineText(pieceCaption, { x: padX, y: height - 50, fontSize: 12, fill: '#57534e' })}
+    ${outlineText(footerNote, { x: padX, y: height - 26, fontSize: 11.5, fill: '#78716c' })}
+  </svg>`;
+}
+
 function buildFlatlaySvg(
   input: FlatlayRenderInput,
   width: number,
@@ -481,7 +1004,7 @@ function buildFlatlaySvg(
   resolvedAssets: (ResolvedImageAsset | null)[],
   options: { embedDataUris?: boolean; hasEmbeddedOverride?: boolean[] } = {},
 ): string {
-  const layout = input.layout ?? 'classic';
+  const layout = input.layout ?? 'stacked';
   const embedDataUris = options.embedDataUris ?? true;
   const hasEmbedded =
     options.hasEmbeddedOverride ?? resolvedAssets.map(asset => Boolean(asset));
@@ -1016,16 +1539,175 @@ function buildPlaceholderWarning(
 }
 
 export async function renderFlatlayPng(input: FlatlayRenderInput): Promise<FlatlayRenderResult> {
-  const layout: OutfitLayout = input.layout ?? 'classic';
-  const width = layout === 'editorial' ? 1200 : 1080;
-  const height = input.items.length > 4 ? 1080 : 900;
+  const layout: OutfitLayout = input.layout ?? 'stacked';
+  const width = layout === 'stacked' ? 900 : layout === 'editorial' ? 1200 : 1080;
+  const height = layout === 'stacked' ? 1180 : input.items.length > 4 ? 1080 : 900;
   const repoRoot = input.repoRoot ?? process.cwd();
-  const rects = computeTileRects(input.items.length, layout, width, height);
 
   const [sharp, resolvedAssets] = await Promise.all([
     getSharp(),
     Promise.all(input.items.map(item => resolveItemImage(item, repoRoot, input.fetchImpl))),
   ]);
+
+  if (layout === 'stacked') {
+    const geometry = computeStackedGeometry(input.items, width, height);
+
+    if (sharp) {
+      try {
+        const sharpFn = sharp as unknown as (input?: unknown, options?: unknown) => {
+          resize: (w: number, h: number, opts?: unknown) => { png: () => { toBuffer: () => Promise<Buffer> } };
+          composite: (layers: { input: Buffer; left: number; top: number }[]) => { png: () => { toBuffer: () => Promise<Buffer> } };
+          png: () => { toBuffer: () => Promise<Buffer> };
+        };
+        const composites: { input: Buffer; left: number; top: number }[] = [];
+        const embeddedIndices = new Set<number>();
+
+        // 1. Top "PIECES" strip thumbnails
+        for (let i = 0; i < input.items.length; i++) {
+          const asset = resolvedAssets[i];
+          const rect = geometry.stripRects[i];
+          if (!asset || !rect) continue;
+          const thumbW = Math.max(36, rect.w - 20);
+          const thumbH = 78;
+          try {
+            const resized = await sharpFn(asset.buffer)
+              .resize(thumbW, thumbH, {
+                fit: 'contain',
+                background: { r: 0, g: 0, b: 0, alpha: 0 },
+              })
+              .png()
+              .toBuffer();
+            composites.push({
+              input: resized,
+              left: rect.x + 10,
+              top: rect.y + 34,
+            });
+            embeddedIndices.add(i);
+          } catch {
+            // Invalid image bytes fall back to swatch silhouette
+          }
+        }
+
+        // 2. Main hero stage worn-order stack (back-to-front z-order)
+        for (const placement of geometry.placements) {
+          const asset = resolvedAssets[placement.itemIndex];
+          if (!asset) continue;
+          const { rect, zone } = placement;
+          const fitPosition =
+            zone === 'headwear' || zone === 'base' || zone === 'mid' || zone === 'outer'
+              ? 'south'
+              : zone === 'bottom' || zone === 'footwear'
+                ? 'north'
+                : 'centre';
+          try {
+            const resized = await sharpFn(asset.buffer)
+              .resize(Math.max(32, rect.w), Math.max(32, rect.h), {
+                fit: 'contain',
+                position: fitPosition,
+                background: { r: 0, g: 0, b: 0, alpha: 0 },
+              })
+              .png()
+              .toBuffer();
+            composites.push({
+              input: resized,
+              left: rect.x,
+              top: rect.y,
+            });
+            embeddedIndices.add(placement.itemIndex);
+          } catch {
+            // Skip invalid image bytes
+          }
+        }
+
+        const hasEmbedded = input.items.map((_, i) => embeddedIndices.has(i));
+        const baseSvgForSharp = buildStackedSvg(input, width, height, geometry, resolvedAssets, {
+          embedDataUris: false,
+          hasEmbeddedOverride: hasEmbedded,
+        });
+        const svg = buildStackedSvg(input, width, height, geometry, resolvedAssets, {
+          embedDataUris: true,
+          hasEmbeddedOverride: hasEmbedded,
+        });
+        const baseSvgBuffer = Buffer.from(baseSvgForSharp, 'utf8');
+        const finalBuffer = composites.length
+          ? await sharpFn(baseSvgBuffer).composite(composites).png().toBuffer()
+          : await sharpFn(baseSvgBuffer).png().toBuffer();
+
+        const missingImageItemIds = input.items
+          .filter((_, i) => !embeddedIndices.has(i))
+          .map(item => item.id);
+        const placeholderCards = missingImageItemIds.length > 0;
+        const warning = buildPlaceholderWarning(
+          input.items.length,
+          missingImageItemIds.length,
+          true,
+          false,
+        );
+
+        return {
+          png: new Uint8Array(finalBuffer),
+          svg,
+          width,
+          height,
+          layout,
+          mimeType: 'image/png',
+          renderedWithImages: embeddedIndices.size > 0,
+          placeholderCards,
+          missingImageItemIds,
+          ...(warning ? { warning } : {}),
+        };
+      } catch {
+        // Fall through to pure-JS fallback
+      }
+    }
+
+    // Pure-JS fallback for stacked layout if sharp is unavailable
+    const fallbackRects = input.items.map((_, idx) => {
+      const found = geometry.placements.find(p => p.itemIndex === idx);
+      return found?.rect ?? geometry.stripRects[idx] ?? { x: 44, y: 306, w: 200, h: 200 };
+    });
+    const { png, blittedIndices } = encodeFallbackFlatlayPng(
+      input.items,
+      fallbackRects,
+      width,
+      height,
+      resolvedAssets,
+    );
+    const svgEmbeddedIndices = new Set<number>();
+    for (let i = 0; i < resolvedAssets.length; i++) {
+      if (resolvedAssets[i]) svgEmbeddedIndices.add(i);
+    }
+    const svg = buildStackedSvg(input, width, height, geometry, resolvedAssets, {
+      embedDataUris: true,
+    });
+    const missingImageItemIds = input.items
+      .filter((_, i) => !svgEmbeddedIndices.has(i))
+      .map(item => item.id);
+    const hasNonPngInSvg = [...svgEmbeddedIndices].some(i => !blittedIndices.has(i));
+    const renderedWithImages = svgEmbeddedIndices.size > 0;
+    const placeholderCards = missingImageItemIds.length > 0 || hasNonPngInSvg;
+    const warning = buildPlaceholderWarning(
+      input.items.length,
+      placeholderCards ? Math.max(missingImageItemIds.length, input.items.length - blittedIndices.size) : 0,
+      false,
+      hasNonPngInSvg,
+    );
+
+    return {
+      png,
+      svg,
+      width,
+      height,
+      layout,
+      mimeType: 'image/png',
+      renderedWithImages,
+      placeholderCards,
+      missingImageItemIds,
+      ...(warning ? { warning } : {}),
+    };
+  }
+
+  const rects = computeTileRects(input.items.length, layout, width, height);
 
   if (sharp) {
     try {
@@ -1141,6 +1823,8 @@ export async function renderFlatlayPng(input: FlatlayRenderInput): Promise<Flatl
     ...(warning ? { warning } : {}),
   };
 }
+
+export const renderFlatlay = renderFlatlayPng;
 
 export function garmentToRenderItem(garment: GarmentRecord, slot?: string): RenderItemInput {
   return {

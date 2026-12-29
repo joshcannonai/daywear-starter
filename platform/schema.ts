@@ -66,7 +66,7 @@ export type LaundryStatus = (typeof LAUNDRY_STATUSES)[number];
 export const LOCATIONS = ['closet', 'bag', 'storage', 'travel'] as const;
 export type GarmentLocation = (typeof LOCATIONS)[number];
 
-export const OUTFIT_LAYOUTS = ['classic', 'editorial', 'grid'] as const;
+export const OUTFIT_LAYOUTS = ['stacked', 'classic', 'editorial', 'grid'] as const;
 export type OutfitLayout = (typeof OUTFIT_LAYOUTS)[number];
 
 export const OUTFIT_STATUSES = ['proposed', 'saved', 'packed', 'worn'] as const;

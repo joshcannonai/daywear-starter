@@ -210,19 +210,32 @@ export const platformMcpTools: McpToolDefinition[] = [
   ),
   makeTool(
     'render_outfit',
-    'Render a server-side Your Fit flat-lay PNG (and optional SVG) for an outfit_id or item_ids[] plus optional dashed gap_candidates. When garment image files are unavailable on the host (e.g. private assets/ excluded on Vercel), renders honest placeholder swatch cards with rendered_with_images: false, placeholder_cards: true, and a warning instead of failing.',
+    'Render a server-side Your Fit preview PNG (defaulting to the "stacked" worn-order layout, with classic/editorial/grid also available) plus an expiring interactive swap link (open_url) for an outfit_id or item_ids[] and optional dashed gap_candidates. Always send BOTH the rendered stacked preview PNG and the open_url link to the user so they can preview the fit and interactively swap pieces. When garment image files are unavailable on the host, renders honest placeholder silhouettes with rendered_with_images: false, placeholder_cards: true, and a warning.',
     {
       outfit_id: { type: 'string', maxLength: 200 },
       item_ids: { type: 'array', items: { type: 'string' } },
       gap_candidates: { type: 'array', items: { type: 'object' } },
       layout: { type: 'string', enum: [...OUTFIT_LAYOUTS] },
       title: { type: 'string', maxLength: 140 },
+      occasion: { type: 'string', maxLength: 120 },
+      place: { type: 'string', maxLength: 120 },
+      weather: {
+        type: 'object',
+        properties: {
+          temp_f: { type: 'number', minimum: -60, maximum: 130 },
+          temp_min_f: { type: 'number', minimum: -60, maximum: 130 },
+          temp_max_f: { type: 'number', minimum: -60, maximum: 130 },
+          low_f: { type: 'number', minimum: -60, maximum: 130 },
+          high_f: { type: 'number', minimum: -60, maximum: 130 },
+          conditions: { type: 'array', items: { type: 'string' } },
+        },
+      },
       include_svg: { type: 'boolean' },
     },
   ),
   makeTool(
     'suggest_outfits',
-    'Compose weather-, formality-, and preference-aware outfit suggestions from owned pieces, avoiding stained/disliked items and reporting missing slot warnings. weather accepts temp_f, or a daily low/high pair (temp_min_f/temp_max_f, or low_f/high_f); the midpoint is used when only a low and high are given.',
+    'Compose weather-, formality-, and preference-aware outfit suggestions from owned pieces, avoiding stained/disliked items, reporting missing slot warnings, and attaching an expiring interactive swap link (open_url) to each suggestion. After picking a fit, call render_outfit (which defaults to the stacked worn-order PNG) and send BOTH the stacked preview PNG and the open_url link to the user. weather accepts temp_f, or a daily low/high pair (temp_min_f/temp_max_f, or low_f/high_f); the midpoint is used when only a low and high are given.',
     {
       weather: {
         type: 'object',
@@ -437,6 +450,7 @@ export async function executePlatformTool(
       return {
         outfit_id: rendered.outfit_id,
         flatlay_url: rendered.flatlay_url,
+        ...(rendered.open_url ? { open_url: rendered.open_url } : {}),
         layout: rendered.layout,
         width: rendered.width,
         height: rendered.height,

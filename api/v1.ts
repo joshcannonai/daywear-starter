@@ -1,23 +1,23 @@
-import { createPlatformRestHandler } from '../platform/rest.js';
-import { DaywearPlatformService } from '../platform/service.js';
+import { authorizeApiV1Request, createPlatformRestHandler } from '../platform/rest.js';
+import { DEFAULT_APP_ORIGIN, DaywearPlatformService } from '../platform/service.js';
 import { createConfiguredPlatformStore } from '../platform/store.js';
-import { authErrorResponse, authorizeVercelRequest } from '../platform/vercel-auth.js';
+import { authErrorResponse } from '../platform/vercel-auth.js';
 
-const appOrigin =
-  process.env.DAYWEAR_APP_ORIGIN ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://daywear.vercel.app');
+const appOrigin = process.env.DAYWEAR_APP_ORIGIN?.trim() || DEFAULT_APP_ORIGIN;
 
 const store = createConfiguredPlatformStore({ env: process.env });
 const platform = new DaywearPlatformService({ store, appOrigin });
 const restHandler = createPlatformRestHandler(platform);
 
 async function fetch(request: Request): Promise<Response> {
-  const auth = await authorizeVercelRequest(request, { env: process.env });
+  const auth = await authorizeApiV1Request(request, { env: process.env });
   if (!auth.ok) {
     return authErrorResponse(auth);
   }
 
-  const response = await restHandler(request, auth.accountId, auth.actor);
+  const response = await restHandler(request, auth.accountId, auth.actor, {
+    outfitTokenPayload: auth.outfitTokenPayload,
+  });
   if (!response) {
     return Response.json(
       { error: 'Platform API endpoint not found.' },

@@ -1,4 +1,81 @@
+import {
+  type OutfitTokenPayload,
+  extractOutfitTokenFromRequest,
+  verifyOutfitToken,
+} from './outfit-token.js';
 import type { DaywearPlatformService } from './service.js';
+import {
+  type AuthorizeRequestOptions,
+  type VercelAuthResult,
+  authorizeVercelRequest,
+} from './vercel-auth.js';
+
+export type ApiV1AuthResult =
+  | (Extract<VercelAuthResult, { ok: true }> & { outfitTokenPayload?: undefined })
+  | {
+      ok: true;
+      mode: 'outfit-token';
+      accountId: string;
+      actor: string;
+      outfitTokenPayload: OutfitTokenPayload;
+    }
+  | Extract<VercelAuthResult, { ok: false }>;
+
+export function isOutfitSessionRoute(rel: string | null, method: string): boolean {
+  const upper = method.toUpperCase();
+  return (
+    (rel === '/outfit-session' && upper === 'GET') ||
+    (rel === '/outfit-session/save' && upper === 'POST')
+  );
+}
+
+/**
+ * Authorizes requests to /api/v1/* endpoints.
+ * - Outfit-swap tokens (X-Daywear-Outfit-Token / Authorization: OutfitToken <token>)
+ *   are ONLY permitted on GET /api/v1/outfit-session and POST /api/v1/outfit-session/save.
+ * - ALL OTHER /api/v1/* routes strictly require owner auth (authorizeVercelRequest)
+ *   and reject outfit-swap tokens with 401.
+ */
+export async function authorizeApiV1Request(
+  request: Request,
+  options: AuthorizeRequestOptions = {},
+): Promise<ApiV1AuthResult> {
+  const url = new URL(request.url);
+  const rel = resolveApiV1RelativePath(url);
+  const outfitToken = extractOutfitTokenFromRequest(request);
+  const sessionRoute = isOutfitSessionRoute(rel, request.method);
+
+  if (!sessionRoute) {
+    if (outfitToken) {
+      return {
+        ok: false,
+        status: 401,
+        error: 'Outfit token is not permitted on this endpoint.',
+      };
+    }
+    return authorizeVercelRequest(request, options);
+  }
+
+  if (outfitToken) {
+    const verified = verifyOutfitToken(outfitToken, { env: options.env });
+    if (!verified.ok) {
+      return {
+        ok: false,
+        status: 401,
+        error: verified.error,
+      };
+    }
+    return {
+      ok: true,
+      mode: 'outfit-token',
+      accountId: verified.payload.accountId,
+      actor: 'outfit-token',
+      outfitTokenPayload: verified.payload,
+    };
+  }
+
+  return authorizeVercelRequest(request, options);
+}
 
 const json = (value: unknown, status = 200) =>
   Response.json(value, {
@@ -43,7 +120,12 @@ export function resolveApiV1RelativePath(url: URL): string | null {
 }
 
 export function createPlatformRestHandler(service: DaywearPlatformService) {
-  return async (request: Request, accountId: string, actor = 'owner'): Promise<Response | null> => {
+  return async (
+    request: Request,
+    accountId: string,
+    actor = 'owner',
+    context?: { outfitTokenPayload?: OutfitTokenPayload },
+  ): Promise<Response | null> => {
     const url = new URL(request.url);
     const rel = resolveApiV1RelativePath(url);
     if (rel === null) return null;
@@ -51,6 +133,61 @@ export function createPlatformRestHandler(service: DaywearPlatformService) {
     const method = request.method.toUpperCase();
 
     try {
+      // Interactive outfit swap session endpoints
+      if (rel === '/outfit-session' && method === 'GET') {
+        if (context?.outfitTokenPayload) {
+          return json(
+            await service.getOutfitSession(accountId, {
+              tokenPayload: context.outfitTokenPayload,
+            }),
+          );
+        }
+        const outfitId = url.searchParams.get('outfit_id')?.trim() || undefined;
+        const rawItemIds = url.searchParams.get('item_ids')?.trim() || undefined;
+        const itemIds = rawItemIds
+          ? rawItemIds
+              .split(',')
+              .map(s => s.trim())
+              .filter(Boolean)
+          : undefined;
+        return json(
+          await service.getOutfitSession(accountId, {
+            outfitId,
+            itemIds,
+            title: url.searchParams.get('title') || undefined,
+            occasion: url.searchParams.get('occasion') || undefined,
+            place: url.searchParams.get('place') || undefined,
+          }),
+        );
+      }
+
+      if (rel === '/outfit-session/save' && method === 'POST') {
+        const body = await readJsonBody(request);
+        const tokenCtx = context?.outfitTokenPayload;
+        const itemIds = Array.isArray(body.item_ids)
+          ? (body.item_ids as string[])
+          : Array.isArray(body.itemIds)
+            ? (body.itemIds as string[])
+            : [];
+        return json(
+          await service.saveOutfitSession(
+            accountId,
+            {
+              item_ids: itemIds,
+              name: typeof body.name === 'string' ? body.name : tokenCtx?.title,
+              occasion: typeof body.occasion === 'string' ? body.occasion : tokenCtx?.occasion,
+              place: typeof body.place === 'string' ? body.place : tokenCtx?.place,
+              weather:
+                body.weather && typeof body.weather === 'object' && !Array.isArray(body.weather)
+                  ? (body.weather as never)
+                  : tokenCtx?.weather,
+              notes: typeof body.notes === 'string' ? body.notes : undefined,
+            },
+            actor,
+          ),
+          201,
+        );
+      }
       // 1. GET /api/v1/wardrobe/index
       if (rel === '/wardrobe/index' && method === 'GET') {
         const status = url.searchParams.get('wardrobe_status') ?? undefined;
@@ -189,6 +326,7 @@ export function createPlatformRestHandler(service: DaywearPlatformService) {
         return json({
           outfit_id: rendered.outfit_id,
           flatlay_url: rendered.flatlay_url,
+          ...(rendered.open_url ? { open_url: rendered.open_url } : {}),
           layout: rendered.layout,
           width: rendered.width,
           height: rendered.height,
