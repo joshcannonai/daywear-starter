@@ -1,7 +1,16 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { isIP } from 'node:net';
 import path from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
+import { alphaBounds, prepareGarmentPixels } from './garment-image.js';
+import {
+  type BodyZone,
+  classifyBodyZone,
+  classifyGarmentShape,
+  layoutStackedOutfit,
+  layoutTilesWithSharedUnit,
+} from './outfit-geometry.js';
 import type { GapCandidate, GarmentRecord, OutfitLayout } from './schema.js';
 import { fitText, measureText, outlineText } from './text-outline.js';
 
@@ -473,7 +482,7 @@ function computeTileRects(count: number, layout: OutfitLayout, width: number, he
   });
 }
 
-type StackedZone = 'headwear' | 'base' | 'mid' | 'outer' | 'bottom' | 'footwear' | 'accessory';
+type StackedZone = BodyZone;
 
 interface StackedPlacement {
   itemIndex: number;
@@ -486,34 +495,11 @@ interface StackedLayoutGeometry {
   stripRects: BoxRect[];
   stageRect: BoxRect;
   placements: StackedPlacement[];
+  unit: number;
 }
 
-const HEADWEAR_RE = /\b(beanie|hat|cap|visor|bucket|fedora|beret|balaclava|trucker|snapback|toque)\b/i;
-
 export function classifyStackedZone(item: RenderItemInput): StackedZone {
-  const slot = (item.slot ?? '').toLowerCase();
-  const cat = (item.category ?? '').toLowerCase();
-  const text = `${item.name} ${item.subtype ?? ''}`;
-
-  if (slot === 'headwear' || ((cat === 'accessory' || slot === 'accessory') && HEADWEAR_RE.test(text))) {
-    return 'headwear';
-  }
-  if (slot === 'footwear' || slot === 'shoes' || cat === 'footwear') {
-    return 'footwear';
-  }
-  if (slot === 'bottom' || cat === 'bottom' || cat === 'swim') {
-    return 'bottom';
-  }
-  if (slot === 'outer' || slot === 'layer' || cat === 'outerwear') {
-    return 'outer';
-  }
-  if (slot === 'mid') {
-    return 'mid';
-  }
-  if (slot === 'accessory' || cat === 'accessory' || cat === 'sock') {
-    return 'accessory';
-  }
-  return 'base';
+  return classifyBodyZone(item);
 }
 
 function stackedSlotPillLabel(item: RenderItemInput, zone: StackedZone): string {
@@ -532,13 +518,18 @@ function stackedSlotPillLabel(item: RenderItemInput, zone: StackedZone): string 
       return 'SHOES';
     case 'accessory':
       return 'ACCESSORY';
+    default: {
+      const exhaustive: never = zone;
+      return exhaustive;
+    }
   }
 }
 
-function computeStackedGeometry(
+export function computeStackedGeometry(
   items: RenderItemInput[],
   width: number,
   height: number,
+  aspects: (number | null | undefined)[] = [],
 ): StackedLayoutGeometry {
   const padX = 44;
   const availW = width - padX * 2;
@@ -553,254 +544,62 @@ function computeStackedGeometry(
     const rawCardW = Math.floor((availW - gap * (count - 1)) / count);
     const cardW = Math.max(72, Math.min(196, rawCardW));
     for (let i = 0; i < count; i++) {
-      stripRects.push({
-        x: padX + i * (cardW + gap),
-        y: stripY,
-        w: cardW,
-        h: stripH,
-      });
+      stripRects.push({ x: padX + i * (cardW + gap), y: stripY, w: cardW, h: stripH });
     }
   }
 
-  // Main hero stage card
   const stageRect: BoxRect = {
     x: padX,
     y: 306,
     w: availW,
     h: Math.max(400, height - 306 - 84),
   };
-
-  const groups: Record<StackedZone, number[]> = {
-    headwear: [],
-    base: [],
-    mid: [],
-    outer: [],
-    bottom: [],
-    footwear: [],
-    accessory: [],
+  const inner: BoxRect = {
+    x: stageRect.x + 28,
+    y: stageRect.y + 26,
+    w: stageRect.w - 56,
+    h: stageRect.h - 52,
   };
 
-  items.forEach((item, idx) => {
-    groups[classifyStackedZone(item)].push(idx);
-  });
+  const layout = layoutStackedOutfit(
+    items.map((item, i) => {
+      const zone = classifyBodyZone(item);
+      return { zone, shape: classifyGarmentShape(item, zone), aspect: aspects[i] ?? null };
+    }),
+    inner,
+    // A static PNG cannot be rotated, so stacked upper layers fan out slightly to stay visible.
+    { upperSpread: 0.2, legGapScale: 0.45, maxUnitPx: 330 },
+  );
 
-  const upperEntries: { idx: number; zone: 'base' | 'mid' | 'outer' }[] = [
-    ...groups.base.map(idx => ({ idx, zone: 'base' as const })),
-    ...groups.mid.map(idx => ({ idx, zone: 'mid' as const })),
-    ...groups.outer.map(idx => ({ idx, zone: 'outer' as const })),
-  ];
+  return {
+    stripRects,
+    stageRect,
+    unit: layout.unit,
+    placements: layout.placements.map(p => ({
+      itemIndex: p.index,
+      zone: p.zone,
+      rect: p.rect,
+      zOrder: p.zOrder,
+    })),
+  };
+}
 
-  const hasHeadwear = groups.headwear.length > 0;
-  const hasUpper = upperEntries.length > 0;
-  const hasBottom = groups.bottom.length > 0;
-  const hasFootwear = groups.footwear.length > 0;
-  const hasAccessories = groups.accessory.length > 0;
-
-  const innerPadY = 26;
-  const innerY = stageRect.y + innerPadY;
-  const innerH = stageRect.h - innerPadY * 2;
-
-  // Natural zone heights & overlaps (16-24px natural overlap between upper and lower body)
-  const baseHeadH = hasHeadwear ? 104 : 0;
-  const baseUpperH = hasUpper ? 312 : 0;
-  const baseBottomH = hasBottom ? 326 : 0;
-  const baseFootH = hasFootwear ? 132 : 0;
-
-  const headToUpperGap = hasHeadwear && hasUpper ? 4 : 0;
-  const upperToBottomOverlap = hasUpper && hasBottom ? -20 : 0;
-  const bottomToFootGap = hasBottom && hasFootwear ? 6 : 0;
-  const upperToFootGap = !hasBottom && hasUpper && hasFootwear ? 14 : 0;
-
-  const naturalTotal =
-    baseHeadH +
-    headToUpperGap +
-    baseUpperH +
-    upperToBottomOverlap +
-    baseBottomH +
-    bottomToFootGap +
-    upperToFootGap +
-    baseFootH;
-
-  let scale = 1;
-  if (naturalTotal > 0) {
-    if (naturalTotal > innerH) {
-      scale = innerH / naturalTotal;
-    } else {
-      scale = Math.min(1.12, innerH / naturalTotal);
-    }
-  }
-
-  const headH = Math.round(baseHeadH * scale);
-  const upperH = Math.round(baseUpperH * scale);
-  const bottomH = Math.round(baseBottomH * scale);
-  const footH = Math.round(baseFootH * scale);
-  const overlapPx = hasUpper && hasBottom ? Math.round(-Math.max(16, Math.min(24, 20 * scale))) : 0;
-  const gapHead = hasHeadwear && hasUpper ? Math.round(headToUpperGap * scale) : 0;
-  const gapFoot = hasBottom && hasFootwear ? Math.round(bottomToFootGap * scale) : hasUpper && !hasBottom && hasFootwear ? Math.round(upperToFootGap * scale) : 0;
-
-  const totalH = headH + gapHead + upperH + overlapPx + bottomH + gapFoot + footH;
-  let cursorY = innerY + Math.max(0, Math.floor((innerH - totalH) / 2));
-
-  const mainCenterX = hasAccessories
-    ? Math.round(stageRect.x + stageRect.w * 0.41)
-    : Math.round(stageRect.x + stageRect.w * 0.5);
-  const mainSpanW = hasAccessories ? Math.round(stageRect.w * 0.64) : Math.round(stageRect.w * 0.82);
-
-  const placements: StackedPlacement[] = [];
-
-  // Headwear zone (zOrder: 60)
-  if (hasHeadwear) {
-    const hwW = Math.min(186, Math.round(mainSpanW * 0.36));
-    groups.headwear.forEach((itemIndex, i) => {
-      const offsetX = groups.headwear.length > 1 ? (i - (groups.headwear.length - 1) / 2) * 56 : 0;
-      placements.push({
-        itemIndex,
-        zone: 'headwear',
-        rect: {
-          x: Math.round(mainCenterX - hwW / 2 + offsetX),
-          y: cursorY,
-          w: hwW,
-          h: headH,
-        },
-        zOrder: 60 + i,
-      });
-    });
-    cursorY += headH + gapHead;
-  }
-
-  // Upper body zone (base zOrder: 30, mid zOrder: 40, outer zOrder: 50)
-  if (hasUpper) {
-    const upperCount = upperEntries.length;
-    if (upperCount === 1) {
-      const uW = Math.min(350, Math.round(mainSpanW * 0.66));
-      placements.push({
-        itemIndex: upperEntries[0].idx,
-        zone: upperEntries[0].zone,
-        rect: {
-          x: Math.round(mainCenterX - uW / 2),
-          y: cursorY,
-          w: uW,
-          h: upperH,
-        },
-        zOrder: upperEntries[0].zone === 'outer' ? 50 : upperEntries[0].zone === 'mid' ? 40 : 30,
-      });
-    } else if (upperCount === 2) {
-      const pieceW = Math.min(300, Math.round(mainSpanW * 0.54));
-      const shift = Math.min(82, Math.round(pieceW * 0.27));
-      // Base/first slightly left & behind; outer/layer slightly right & overlapping in front
-      placements.push({
-        itemIndex: upperEntries[0].idx,
-        zone: upperEntries[0].zone,
-        rect: {
-          x: Math.round(mainCenterX - pieceW / 2 - shift),
-          y: cursorY + 4,
-          w: pieceW,
-          h: Math.max(80, upperH - 8),
-        },
-        zOrder: 30,
-      });
-      placements.push({
-        itemIndex: upperEntries[1].idx,
-        zone: upperEntries[1].zone,
-        rect: {
-          x: Math.round(mainCenterX - pieceW / 2 + shift),
-          y: cursorY,
-          w: pieceW,
-          h: upperH,
-        },
-        zOrder: 50,
-      });
-    } else {
-      const pieceW = Math.min(256, Math.round(mainSpanW * 0.46));
-      const maxSpread = Math.min(118, Math.round((mainSpanW - pieceW) / 2));
-      upperEntries.forEach((entry, i) => {
-        const frac = upperCount > 1 ? (i / (upperCount - 1)) * 2 - 1 : 0; // -1 .. +1
-        const offsetX = Math.round(frac * maxSpread);
-        const z = entry.zone === 'outer' ? 50 + i : entry.zone === 'mid' ? 40 + i : 30 + i;
-        placements.push({
-          itemIndex: entry.idx,
-          zone: entry.zone,
-          rect: {
-            x: Math.round(mainCenterX - pieceW / 2 + offsetX),
-            y: cursorY + (i === 0 ? 6 : 0),
-            w: pieceW,
-            h: upperH - (i === 0 ? 6 : 0),
-          },
-          zOrder: z,
-        });
-      });
-    }
-    cursorY += upperH + overlapPx;
-  }
-
-  // Lower body zone (zOrder: 10 — behind top hem so top overlaps naturally)
-  if (hasBottom) {
-    const bW = Math.min(330, Math.round(mainSpanW * 0.6));
-    groups.bottom.forEach((itemIndex, i) => {
-      const offsetX = groups.bottom.length > 1 ? (i - (groups.bottom.length - 1) / 2) * 70 : 0;
-      placements.push({
-        itemIndex,
-        zone: 'bottom',
-        rect: {
-          x: Math.round(mainCenterX - bW / 2 + offsetX),
-          y: cursorY,
-          w: bW,
-          h: bottomH,
-        },
-        zOrder: 10 + i,
-      });
-    });
-    cursorY += bottomH + gapFoot;
-  }
-
-  // Footwear zone (zOrder: 20)
-  if (hasFootwear) {
-    const fW = Math.min(264, Math.round(mainSpanW * 0.48));
-    groups.footwear.forEach((itemIndex, i) => {
-      const offsetX = groups.footwear.length > 1 ? (i - (groups.footwear.length - 1) / 2) * 80 : 0;
-      placements.push({
-        itemIndex,
-        zone: 'footwear',
-        rect: {
-          x: Math.round(mainCenterX - fW / 2 + offsetX),
-          y: cursorY,
-          w: fW,
-          h: footH,
-        },
-        zOrder: 20 + i,
-      });
-    });
-  }
-
-  // Accessories neatly placed to the right side of the silhouette (zOrder: 70)
-  if (hasAccessories) {
-    const accCount = groups.accessory.length;
-    const accColX = Math.round(stageRect.x + stageRect.w * 0.74);
-    const accW = Math.min(168, Math.round(stageRect.w * 0.22));
-    const accGap = 18;
-    const maxSlotH = Math.min(156, Math.floor((innerH - 80 - accGap * Math.max(0, accCount - 1)) / accCount));
-    const totalAccH = accCount * maxSlotH + accGap * Math.max(0, accCount - 1);
-    const accStartY = Math.round(stageRect.y + (stageRect.h - totalAccH) / 2);
-
-    groups.accessory.forEach((itemIndex, i) => {
-      placements.push({
-        itemIndex,
-        zone: 'accessory',
-        rect: {
-          x: accColX,
-          y: accStartY + i * (maxSlotH + accGap),
-          w: accW,
-          h: maxSlotH,
-        },
-        zOrder: 70 + i,
-      });
-    });
-  }
-
-  // Sort back-to-front by zOrder
-  placements.sort((a, b) => a.zOrder - b.zOrder);
-
-  return { stripRects, stageRect, placements };
+/** Image rects inside tile cards, scaled by one shared body-proportion unit. */
+export function computeTileImageRects(
+  items: RenderItemInput[],
+  cardRects: BoxRect[],
+  aspects: (number | null | undefined)[] = [],
+): BoxRect[] {
+  const innerBoxes = cardRects.map(rect => ({
+    x: rect.x + 18,
+    y: rect.y + 46,
+    w: Math.max(48, rect.w - 36),
+    h: Math.max(48, rect.h - 104),
+  }));
+  return layoutTilesWithSharedUnit(
+    items.map((item, i) => ({ shape: classifyGarmentShape(item), aspect: aspects[i] ?? null })),
+    innerBoxes,
+  ).rects;
 }
 
 function renderGarmentSilhouetteSvg(
@@ -1002,7 +801,7 @@ function buildFlatlaySvg(
   height: number,
   rects: BoxRect[],
   resolvedAssets: (ResolvedImageAsset | null)[],
-  options: { embedDataUris?: boolean; hasEmbeddedOverride?: boolean[] } = {},
+  options: { embedDataUris?: boolean; hasEmbeddedOverride?: boolean[]; imageRects?: BoxRect[] } = {},
 ): string {
   const layout = input.layout ?? 'stacked';
   const embedDataUris = options.embedDataUris ?? true;
@@ -1045,10 +844,11 @@ function buildFlatlaySvg(
     const showSilhouette = !hasEmbedded[idx];
     const centerX = rect.x + rect.w / 2;
     const centerY = rect.y + (rect.h - 68) / 2 + 12;
-    const imgX = rect.x + 18;
-    const imgY = rect.y + 46;
-    const imgW = Math.max(48, rect.w - 36);
-    const imgH = Math.max(48, rect.h - 104);
+    const imageRect = options.imageRects?.[idx];
+    const imgX = imageRect?.x ?? rect.x + 18;
+    const imgY = imageRect?.y ?? rect.y + 46;
+    const imgW = imageRect?.w ?? Math.max(48, rect.w - 36);
+    const imgH = imageRect?.h ?? Math.max(48, rect.h - 104);
 
     const embeddedImgTag =
       embedDataUris && asset && !showSilhouette
@@ -1496,11 +1296,24 @@ function encodeFallbackFlatlayPng(
   return { png, blittedIndices };
 }
 
-type SharpFactory = (input?: unknown, options?: unknown) => {
-  resize: (w: number, h: number, opts?: unknown) => { png: () => { toBuffer: () => Promise<Buffer> } };
-  composite: (layers: { input: Buffer; left: number; top: number }[]) => { png: () => { toBuffer: () => Promise<Buffer> } };
-  png: () => { toBuffer: () => Promise<Buffer> };
-};
+interface SharpRawOutput {
+  data: Buffer;
+  info: { width: number; height: number; channels: number };
+}
+
+interface SharpPipeline {
+  resize(width: number, height: number, options?: Record<string, unknown>): SharpPipeline;
+  resize(options: Record<string, unknown>): SharpPipeline;
+  ensureAlpha(): SharpPipeline;
+  extract(region: { left: number; top: number; width: number; height: number }): SharpPipeline;
+  composite(layers: { input: Buffer; left: number; top: number }[]): SharpPipeline;
+  png(): SharpPipeline;
+  raw(): SharpPipeline;
+  toBuffer(): Promise<Buffer>;
+  toBuffer(options: { resolveWithObject: true }): Promise<SharpRawOutput>;
+}
+
+type SharpFactory = (input?: unknown, options?: unknown) => SharpPipeline;
 let sharpLoader: Promise<SharpFactory | null> | null = null;
 
 async function getSharp(): Promise<SharpFactory | null> {
@@ -1519,6 +1332,89 @@ async function getSharp(): Promise<SharpFactory | null> {
   return sharpLoader;
 }
 
+export interface PreparedGarmentAsset {
+  asset: ResolvedImageAsset;
+  /** Visible content aspect (width / height) after trimming. */
+  aspect: number;
+  width: number;
+  height: number;
+  knockedOut: boolean;
+  trimmed: boolean;
+}
+
+const PREPARE_MAX_EDGE = 1024;
+const PREPARED_CACHE_MAX_ENTRIES = 64;
+const preparedAssetCache = new Map<string, Promise<PreparedGarmentAsset | null>>();
+
+export function clearPreparedGarmentCache(): void {
+  preparedAssetCache.clear();
+}
+
+async function prepareWithSharp(asset: ResolvedImageAsset, sharp: SharpFactory): Promise<PreparedGarmentAsset | null> {
+  const { data, info } = await sharp(asset.buffer)
+    .resize({ width: PREPARE_MAX_EDGE, height: PREPARE_MAX_EDGE, fit: 'inside', withoutEnlargement: true })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const prepared = prepareGarmentPixels({ width: info.width, height: info.height, data });
+  const b = prepared.bounds;
+  const trimmed = b.x > 0 || b.y > 0 || b.w < info.width || b.h < info.height;
+  const pixels = Buffer.from(prepared.image.data.buffer, prepared.image.data.byteOffset, prepared.image.data.byteLength);
+  const png = await sharp(pixels, { raw: { width: info.width, height: info.height, channels: 4 } })
+    .extract({ left: b.x, top: b.y, width: b.w, height: b.h })
+    .png()
+    .toBuffer();
+  return {
+    asset: { buffer: png, mimeType: 'image/png' },
+    aspect: b.w / b.h,
+    width: b.w,
+    height: b.h,
+    knockedOut: prepared.knockedOut,
+    trimmed,
+  };
+}
+
+function measureWithoutSharp(asset: ResolvedImageAsset): PreparedGarmentAsset | null {
+  const decoded = decodePngToRgba(asset.buffer);
+  if (!decoded) return null;
+  const b = alphaBounds({ width: decoded.width, height: decoded.height, data: decoded.rgba });
+  if (!b) return null;
+  return { asset, aspect: b.w / b.h, width: b.w, height: b.h, knockedOut: false, trimmed: false };
+}
+
+/**
+ * Knocks out a uniform opaque backdrop (flood fill from the border with soft
+ * edges) and trims the garment to its visible alpha bounds. Results are cached
+ * by content hash; failures return null so callers keep the original bytes.
+ */
+export async function prepareGarmentAsset(
+  asset: ResolvedImageAsset,
+  sharp?: SharpFactory | null,
+): Promise<PreparedGarmentAsset | null> {
+  const sharpFn = sharp === undefined ? await getSharp() : sharp;
+  const key = `${sharpFn ? 's' : 'n'}:${createHash('sha1').update(asset.buffer).digest('hex')}`;
+  const cached = preparedAssetCache.get(key);
+  if (cached) {
+    preparedAssetCache.delete(key);
+    preparedAssetCache.set(key, cached);
+    return cached;
+  }
+  const pending = (async () => {
+    try {
+      return sharpFn ? await prepareWithSharp(asset, sharpFn) : measureWithoutSharp(asset);
+    } catch {
+      return null;
+    }
+  })();
+  preparedAssetCache.set(key, pending);
+  while (preparedAssetCache.size > PREPARED_CACHE_MAX_ENTRIES) {
+    const oldest = preparedAssetCache.keys().next().value;
+    if (oldest === undefined) break;
+    preparedAssetCache.delete(oldest);
+  }
+  return pending;
+}
+
 function buildPlaceholderWarning(
   totalCount: number,
   missingCount: number,
@@ -1529,13 +1425,16 @@ function buildPlaceholderWarning(
   if (!sharpAvailable && hasNonPngRemoteInSvg) {
     return 'Fetched garment photos are embedded in SVG; install sharp to composite JPEG/WebP photos into raster PNG flat lays (placeholder swatch cards used in PNG for non-PNG photos).';
   }
-  if (!sharpAvailable && missingCount >= totalCount) {
-    return 'Garment image files are unavailable in this runtime; rendered placeholder swatch cards instead of garment photos.';
-  }
   if (missingCount >= totalCount) {
     return 'Garment image files are unavailable in this runtime; rendered placeholder swatch cards instead of garment photos.';
   }
   return `${missingCount} of ${totalCount} garment image file(s) unavailable in this runtime; rendered placeholder swatch cards for missing items.`;
+}
+
+function fitPositionForZone(zone: StackedZone): string {
+  if (zone === 'headwear' || zone === 'base' || zone === 'mid' || zone === 'outer') return 'south';
+  if (zone === 'bottom' || zone === 'footwear') return 'north';
+  return 'centre';
 }
 
 export async function renderFlatlayPng(input: FlatlayRenderInput): Promise<FlatlayRenderResult> {
@@ -1548,40 +1447,35 @@ export async function renderFlatlayPng(input: FlatlayRenderInput): Promise<Flatl
     getSharp(),
     Promise.all(input.items.map(item => resolveItemImage(item, repoRoot, input.fetchImpl))),
   ]);
+  const prepared = await Promise.all(
+    resolvedAssets.map(asset => (asset ? prepareGarmentAsset(asset, sharp) : Promise.resolve(null))),
+  );
+  const aspects = prepared.map(p => p?.aspect ?? null);
+  // Knocked-out, trimmed bytes when sharp is available; original bytes otherwise.
+  const displayAssets = resolvedAssets.map((asset, i) => (sharp && prepared[i] ? prepared[i]!.asset : asset));
 
   if (layout === 'stacked') {
-    const geometry = computeStackedGeometry(input.items, width, height);
+    const geometry = computeStackedGeometry(input.items, width, height, aspects);
 
     if (sharp) {
       try {
-        const sharpFn = sharp as unknown as (input?: unknown, options?: unknown) => {
-          resize: (w: number, h: number, opts?: unknown) => { png: () => { toBuffer: () => Promise<Buffer> } };
-          composite: (layers: { input: Buffer; left: number; top: number }[]) => { png: () => { toBuffer: () => Promise<Buffer> } };
-          png: () => { toBuffer: () => Promise<Buffer> };
-        };
         const composites: { input: Buffer; left: number; top: number }[] = [];
         const embeddedIndices = new Set<number>();
 
         // 1. Top "PIECES" strip thumbnails
         for (let i = 0; i < input.items.length; i++) {
-          const asset = resolvedAssets[i];
+          const asset = displayAssets[i];
           const rect = geometry.stripRects[i];
           if (!asset || !rect) continue;
-          const thumbW = Math.max(36, rect.w - 20);
-          const thumbH = 78;
           try {
-            const resized = await sharpFn(asset.buffer)
-              .resize(thumbW, thumbH, {
+            const resized = await sharp(asset.buffer)
+              .resize(Math.max(36, rect.w - 20), 78, {
                 fit: 'contain',
                 background: { r: 0, g: 0, b: 0, alpha: 0 },
               })
               .png()
               .toBuffer();
-            composites.push({
-              input: resized,
-              left: rect.x + 10,
-              top: rect.y + 34,
-            });
+            composites.push({ input: resized, left: rect.x + 10, top: rect.y + 34 });
             embeddedIndices.add(i);
           } catch {
             // Invalid image bytes fall back to swatch silhouette
@@ -1590,29 +1484,19 @@ export async function renderFlatlayPng(input: FlatlayRenderInput): Promise<Flatl
 
         // 2. Main hero stage worn-order stack (back-to-front z-order)
         for (const placement of geometry.placements) {
-          const asset = resolvedAssets[placement.itemIndex];
+          const asset = displayAssets[placement.itemIndex];
           if (!asset) continue;
           const { rect, zone } = placement;
-          const fitPosition =
-            zone === 'headwear' || zone === 'base' || zone === 'mid' || zone === 'outer'
-              ? 'south'
-              : zone === 'bottom' || zone === 'footwear'
-                ? 'north'
-                : 'centre';
           try {
-            const resized = await sharpFn(asset.buffer)
-              .resize(Math.max(32, rect.w), Math.max(32, rect.h), {
+            const resized = await sharp(asset.buffer)
+              .resize(Math.max(8, rect.w), Math.max(8, rect.h), {
                 fit: 'contain',
-                position: fitPosition,
+                position: fitPositionForZone(zone),
                 background: { r: 0, g: 0, b: 0, alpha: 0 },
               })
               .png()
               .toBuffer();
-            composites.push({
-              input: resized,
-              left: rect.x,
-              top: rect.y,
-            });
+            composites.push({ input: resized, left: rect.x, top: rect.y });
             embeddedIndices.add(placement.itemIndex);
           } catch {
             // Skip invalid image bytes
@@ -1620,29 +1504,24 @@ export async function renderFlatlayPng(input: FlatlayRenderInput): Promise<Flatl
         }
 
         const hasEmbedded = input.items.map((_, i) => embeddedIndices.has(i));
-        const baseSvgForSharp = buildStackedSvg(input, width, height, geometry, resolvedAssets, {
+        const baseSvgForSharp = buildStackedSvg(input, width, height, geometry, displayAssets, {
           embedDataUris: false,
           hasEmbeddedOverride: hasEmbedded,
         });
-        const svg = buildStackedSvg(input, width, height, geometry, resolvedAssets, {
+        const svg = buildStackedSvg(input, width, height, geometry, displayAssets, {
           embedDataUris: true,
           hasEmbeddedOverride: hasEmbedded,
         });
         const baseSvgBuffer = Buffer.from(baseSvgForSharp, 'utf8');
         const finalBuffer = composites.length
-          ? await sharpFn(baseSvgBuffer).composite(composites).png().toBuffer()
-          : await sharpFn(baseSvgBuffer).png().toBuffer();
+          ? await sharp(baseSvgBuffer).composite(composites).png().toBuffer()
+          : await sharp(baseSvgBuffer).png().toBuffer();
 
         const missingImageItemIds = input.items
           .filter((_, i) => !embeddedIndices.has(i))
           .map(item => item.id);
         const placeholderCards = missingImageItemIds.length > 0;
-        const warning = buildPlaceholderWarning(
-          input.items.length,
-          missingImageItemIds.length,
-          true,
-          false,
-        );
+        const warning = buildPlaceholderWarning(input.items.length, missingImageItemIds.length, true, false);
 
         return {
           png: new Uint8Array(finalBuffer),
@@ -1666,20 +1545,12 @@ export async function renderFlatlayPng(input: FlatlayRenderInput): Promise<Flatl
       const found = geometry.placements.find(p => p.itemIndex === idx);
       return found?.rect ?? geometry.stripRects[idx] ?? { x: 44, y: 306, w: 200, h: 200 };
     });
-    const { png, blittedIndices } = encodeFallbackFlatlayPng(
-      input.items,
-      fallbackRects,
-      width,
-      height,
-      resolvedAssets,
-    );
+    const { png, blittedIndices } = encodeFallbackFlatlayPng(input.items, fallbackRects, width, height, resolvedAssets);
     const svgEmbeddedIndices = new Set<number>();
     for (let i = 0; i < resolvedAssets.length; i++) {
       if (resolvedAssets[i]) svgEmbeddedIndices.add(i);
     }
-    const svg = buildStackedSvg(input, width, height, geometry, resolvedAssets, {
-      embedDataUris: true,
-    });
+    const svg = buildStackedSvg(input, width, height, geometry, resolvedAssets, { embedDataUris: true });
     const missingImageItemIds = input.items
       .filter((_, i) => !svgEmbeddedIndices.has(i))
       .map(item => item.id);
@@ -1708,33 +1579,26 @@ export async function renderFlatlayPng(input: FlatlayRenderInput): Promise<Flatl
   }
 
   const rects = computeTileRects(input.items.length, layout, width, height);
+  const imageRects = computeTileImageRects(input.items, rects, aspects);
 
   if (sharp) {
     try {
-      const sharpFn = sharp as unknown as (input?: unknown, options?: unknown) => {
-        resize: (w: number, h: number, opts?: unknown) => { png: () => { toBuffer: () => Promise<Buffer> } };
-        composite: (layers: { input: Buffer; left: number; top: number }[]) => { png: () => { toBuffer: () => Promise<Buffer> } };
-        png: () => { toBuffer: () => Promise<Buffer> };
-      };
       const composites: { input: Buffer; left: number; top: number }[] = [];
       const embeddedIndices = new Set<number>();
 
       for (let i = 0; i < input.items.length; i++) {
-        const asset = resolvedAssets[i];
-        const rect = rects[i];
-        if (!asset || !rect) continue;
-        const innerW = Math.max(48, rect.w - 36);
-        const innerH = Math.max(48, rect.h - 104);
+        const asset = displayAssets[i];
+        const imageRect = imageRects[i];
+        if (!asset || !imageRect) continue;
         try {
-          const resized = await sharpFn(asset.buffer)
-            .resize(innerW, innerH, { fit: 'inside', withoutEnlargement: false })
+          const resized = await sharp(asset.buffer)
+            .resize(Math.max(8, imageRect.w), Math.max(8, imageRect.h), {
+              fit: 'contain',
+              background: { r: 0, g: 0, b: 0, alpha: 0 },
+            })
             .png()
             .toBuffer();
-          composites.push({
-            input: resized,
-            left: rect.x + 18,
-            top: rect.y + 46,
-          });
+          composites.push({ input: resized, left: imageRect.x, top: imageRect.y });
           embeddedIndices.add(i);
         } catch {
           // Skip invalid image bytes and keep vector placeholder card
@@ -1742,29 +1606,26 @@ export async function renderFlatlayPng(input: FlatlayRenderInput): Promise<Flatl
       }
 
       const hasEmbedded = input.items.map((_, i) => embeddedIndices.has(i));
-      const baseSvgForSharp = buildFlatlaySvg(input, width, height, rects, resolvedAssets, {
+      const baseSvgForSharp = buildFlatlaySvg(input, width, height, rects, displayAssets, {
         embedDataUris: false,
         hasEmbeddedOverride: hasEmbedded,
+        imageRects,
       });
-      const svg = buildFlatlaySvg(input, width, height, rects, resolvedAssets, {
+      const svg = buildFlatlaySvg(input, width, height, rects, displayAssets, {
         embedDataUris: true,
         hasEmbeddedOverride: hasEmbedded,
+        imageRects,
       });
       const baseSvgBuffer = Buffer.from(baseSvgForSharp, 'utf8');
       const finalBuffer = composites.length
-        ? await sharpFn(baseSvgBuffer).composite(composites).png().toBuffer()
-        : await sharpFn(baseSvgBuffer).png().toBuffer();
+        ? await sharp(baseSvgBuffer).composite(composites).png().toBuffer()
+        : await sharp(baseSvgBuffer).png().toBuffer();
 
       const missingImageItemIds = input.items
         .filter((_, i) => !embeddedIndices.has(i))
         .map(item => item.id);
       const placeholderCards = missingImageItemIds.length > 0;
-      const warning = buildPlaceholderWarning(
-        input.items.length,
-        missingImageItemIds.length,
-        true,
-        false,
-      );
+      const warning = buildPlaceholderWarning(input.items.length, missingImageItemIds.length, true, false);
 
       return {
         png: new Uint8Array(finalBuffer),
@@ -1783,20 +1644,12 @@ export async function renderFlatlayPng(input: FlatlayRenderInput): Promise<Flatl
     }
   }
 
-  const { png, blittedIndices } = encodeFallbackFlatlayPng(
-    input.items,
-    rects,
-    width,
-    height,
-    resolvedAssets,
-  );
+  const { png, blittedIndices } = encodeFallbackFlatlayPng(input.items, rects, width, height, resolvedAssets);
   const svgEmbeddedIndices = new Set<number>();
   for (let i = 0; i < resolvedAssets.length; i++) {
     if (resolvedAssets[i]) svgEmbeddedIndices.add(i);
   }
-  const svg = buildFlatlaySvg(input, width, height, rects, resolvedAssets, {
-    embedDataUris: true,
-  });
+  const svg = buildFlatlaySvg(input, width, height, rects, resolvedAssets, { embedDataUris: true, imageRects });
   const missingImageItemIds = input.items
     .filter((_, i) => !svgEmbeddedIndices.has(i))
     .map(item => item.id);
