@@ -1,10 +1,12 @@
 import { daywearHostWebMcpRuntime } from './webmcp-host-runtime.js';
+import { outfitWidgetRuntime } from './outfit-widget-runtime.js';
 import {
   executePlatformTool,
   isPlatformTool,
   platformMcpTools,
   validatePlatformToolArgs,
 } from '../platform/mcp-tools.js';
+import type { WidgetLook } from '../platform/outfit-widget-data.js';
 import type { DaywearPlatformService } from '../platform/service.js';
 import { authErrorResponse, type VercelAuthResult } from '../platform/vercel-auth.js';
 /** Public, stateless MCP surface. Opening DayWear never starts generation. */
@@ -37,6 +39,92 @@ export const daywearTool = {
   },
 };
 const resource = { uri: DAYWEAR_RESOURCE, name: 'daywear-wardrobe', title: 'DayWear', mimeType, _meta: resourceMeta };
+
+export const OUTFIT_WIDGET_RESOURCE = 'ui://daywear/outfit-widget-v1';
+/** Tool-result `_meta` key carrying the model-hidden widget payload. */
+export const OUTFIT_WIDGET_META_KEY = 'daywear/outfitWidget';
+export const OUTFIT_WIDGET_TOOLS = ['suggest_outfits', 'render_outfit'] as const;
+
+/** Image origins the outfit widget may load: the app itself and Supabase Storage. */
+export function outfitWidgetResourceDomains(env: Record<string, string | undefined> = process.env): string[] {
+  let supabaseOrigin = 'https://*.supabase.co';
+  const configured = env.SUPABASE_URL?.trim();
+  if (configured) {
+    try {
+      const url = new URL(configured);
+      if (url.protocol === 'https:') supabaseOrigin = url.origin;
+    } catch {
+      // Keep the Supabase wildcard when the configured URL is malformed.
+    }
+  }
+  return [DAYWEAR_ORIGIN, supabaseOrigin];
+}
+
+export function outfitWidgetResourceMeta(env: Record<string, string | undefined> = process.env) {
+  const resourceDomains = outfitWidgetResourceDomains(env);
+  return {
+    ui: { csp: { connectDomains: [], resourceDomains }, prefersBorder: true },
+    'openai/widgetDescription': 'Interactive DayWear outfit: drag to spin the stacked fit, tap a piece for weather-ranked swaps from the owner closet, and save the result.',
+    'openai/widgetPrefersBorder': true,
+    'openai/widgetDomain': DAYWEAR_ORIGIN,
+    'openai/widgetCSP': { connect_domains: [], resource_domains: resourceDomains },
+  };
+}
+
+export const outfitWidgetHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DayWear outfit</title><style>html,body{margin:0;background:transparent}body{padding:12px}</style></head><body><div id="root"></div><script>${outfitWidgetRuntime}</script></body></html>`;
+
+const outfitWidgetToolMeta = {
+  ui: { resourceUri: OUTFIT_WIDGET_RESOURCE },
+  'openai/outputTemplate': OUTFIT_WIDGET_RESOURCE,
+  'openai/widgetAccessible': true,
+  'openai/toolInvocation/invoking': 'Styling your fit…',
+  'openai/toolInvocation/invoked': 'Fit ready',
+};
+
+/** Attaches the outfit widget template to suggest_outfits and render_outfit. */
+export function withOutfitWidgetMeta<T extends { name: string; _meta?: Record<string, unknown> }>(tool: T): T {
+  if (!(OUTFIT_WIDGET_TOOLS as readonly string[]).includes(tool.name)) return tool;
+  return { ...tool, _meta: { ...(tool._meta ?? {}), ...outfitWidgetToolMeta } };
+}
+
+type ToolArgs = Record<string, unknown>;
+const str = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+
+async function buildOutfitWidgetForTool(
+  platform: DaywearPlatformService,
+  accountId: string,
+  name: string,
+  args: ToolArgs,
+  toolResult: unknown,
+) {
+  const result = (toolResult ?? {}) as Record<string, unknown>;
+  const weather = (args.weather && typeof args.weather === 'object' ? args.weather : undefined) as Parameters<DaywearPlatformService['buildOutfitWidget']>[1]['weather'];
+  let looks: WidgetLook[] = [];
+  let occasion = str(args.occasion);
+  let place = str(args.place);
+  if (name === 'suggest_outfits') {
+    const suggestions = Array.isArray(result.suggestions) ? (result.suggestions as Record<string, unknown>[]) : [];
+    looks = suggestions.map((s, i) => ({
+      title: str(s.name) ?? `Look ${i + 1}`,
+      item_ids: Array.isArray(s.itemIds) ? (s.itemIds as unknown[]).filter((id): id is string => typeof id === 'string') : [],
+      ...(str(s.open_url) ? { open_url: str(s.open_url) } : {}),
+      ...(str(s.rationale) ? { rationale: str(s.rationale) } : {}),
+    }));
+  } else {
+    let itemIds = Array.isArray(args.item_ids) ? (args.item_ids as unknown[]).filter((id): id is string => typeof id === 'string') : [];
+    let title = str(args.title) ?? 'DayWear Fit';
+    if (str(args.outfit_id)) {
+      const { outfit } = await platform.getOutfit(accountId, String(args.outfit_id));
+      itemIds = outfit.itemIds;
+      title = str(args.title) ?? outfit.name;
+      occasion ??= outfit.context?.occasion?.[0];
+      place ??= outfit.context?.place;
+    }
+    looks = [{ title, item_ids: itemIds, ...(str(result.open_url) ? { open_url: str(result.open_url) } : {}) }];
+  }
+  return platform.buildOutfitWidget(accountId, { looks, occasion, place, weather });
+}
+
 
 // The outer MCP App completes the host handshake. The existing product runs in
 // the declared nested frame, with its normal upload and explicit Generate UX.
@@ -129,7 +217,11 @@ export function createDaywearMcpHandler(options: {
 }) {
   const accountId = options.accountId ?? 'owner-local';
   const includeOpen = options.includeOpenDaywear ?? true;
-  const tools = includeOpen ? [daywearTool, ...platformMcpTools] : [...platformMcpTools];
+  const tools = includeOpen
+    ? [daywearTool, ...platformMcpTools.map(tool => withOutfitWidgetMeta(tool))]
+    : [...platformMcpTools];
+  const widgetMeta = outfitWidgetResourceMeta();
+  const outfitWidgetResource = { uri: OUTFIT_WIDGET_RESOURCE, name: 'daywear-outfit-widget', title: 'DayWear outfit', mimeType, _meta: widgetMeta };
   const allowedOrigins = options.allowedOrigins ?? [
     'https://chatgpt.com',
     'https://chat.openai.com',
@@ -233,12 +325,17 @@ export function createDaywearMcpHandler(options: {
       case 'tools/list':
         return respondJson({ jsonrpc: '2.0', id, result: { tools } });
       case 'resources/list':
-        return respondJson({ jsonrpc: '2.0', id, result: { resources: includeOpen ? [resource] : [] } });
+        return respondJson({ jsonrpc: '2.0', id, result: { resources: includeOpen ? [resource, outfitWidgetResource] : [] } });
       case 'resources/templates/list':
         return respondJson({ jsonrpc: '2.0', id, result: { resourceTemplates: [] } });
       case 'resources/read':
-        if (!includeOpen || params.uri !== DAYWEAR_RESOURCE) return respondError(id, -32002, 'Resource not found');
-        return respondJson({ jsonrpc: '2.0', id, result: { contents: [{ uri: DAYWEAR_RESOURCE, mimeType, text: daywearHtml, _meta: resourceMeta }] } });
+        if (includeOpen && params.uri === DAYWEAR_RESOURCE) {
+          return respondJson({ jsonrpc: '2.0', id, result: { contents: [{ uri: DAYWEAR_RESOURCE, mimeType, text: daywearHtml, _meta: resourceMeta }] } });
+        }
+        if (includeOpen && params.uri === OUTFIT_WIDGET_RESOURCE) {
+          return respondJson({ jsonrpc: '2.0', id, result: { contents: [{ uri: OUTFIT_WIDGET_RESOURCE, mimeType, text: outfitWidgetHtml, _meta: widgetMeta }] } });
+        }
+        return respondError(id, -32002, 'Resource not found');
       case 'tools/call': {
         const name = String(params.name ?? '');
         if (includeOpen && name === daywearTool.name) {
@@ -268,12 +365,28 @@ export function createDaywearMcpHandler(options: {
             params.arguments ?? {},
             'agent:local-mcp',
           );
+          let widgetPayload: unknown = null;
+          if (includeOpen && (OUTFIT_WIDGET_TOOLS as readonly string[]).includes(name)) {
+            try {
+              widgetPayload = await buildOutfitWidgetForTool(
+                options.platform,
+                resolvedAccountId,
+                name,
+                (params.arguments ?? {}) as ToolArgs,
+                toolResult,
+              );
+            } catch {
+              // The PNG and open_url result stays usable without the widget.
+              widgetPayload = null;
+            }
+          }
           return respondJson({
             jsonrpc: '2.0',
             id,
             result: {
               content: [{ type: 'text', text: JSON.stringify(toolResult) }],
               structuredContent: toolResult,
+              ...(widgetPayload ? { _meta: { [OUTFIT_WIDGET_META_KEY]: widgetPayload } } : {}),
             },
           });
         } catch (err) {

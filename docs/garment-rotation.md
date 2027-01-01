@@ -41,3 +41,13 @@ Card hover decodes and measures the available sequence before advancing. Transpa
 Full sequences loop in numeric order. Large missing arcs return through the supplied angles instead of snapping across the absent side. Front-only items remain static. Failed/stalled frames settle within five seconds and do not block usable views indefinitely. Reduced motion keeps the card still; hidden tabs pause and visible tabs resume. Original photos, angle maps, ownership and saved fits are unchanged by display framing.
 
 The local review covered all 102 catalog items and 916 available frames: 56 complete eight-view sets, 28 complete sixteen-view sets, one three-view partial set, and 17 front-only pieces. File/decode audit found no missing references. Contact-sheet review found no obvious reversed or wrong-item complete sequences; inferred pose and unseen details are not physically calibrated. Private evidence: `/private/tmp/daywear-rotation-audit/`.
+
+## Outfit widget (January 1, 2027)
+
+The interactive outfit (`/o/<token>`, `/outfit/<id>`, `/outfit-demo` and the `ui://daywear/outfit-widget-v1` MCP App) reads the platform `views` map:
+
+- `angle_0` (or the primary cutout) is the front; `angle_4` is the back for 45-degree sets, `angle_8` when any `angle_<n>` index above 7 exists, and `back_cutout_url` wins when present.
+- A complete `angle_0..angle_7`, `angle_0..angle_15` or `rotation16_0..rotation16_15` set switches that garment to frame scrubbing on the same drag gesture; the frame index follows the outfit's rotateY angle. Partial sets fall back to the front/back face swap.
+- A garment without a recorded back shows its mirrored, slightly darkened front while the back faces the viewer, and the stage shows a "Back estimated" label. The mirrored image is never stored or described as a back photo.
+
+Garment images are trimmed to their visible alpha bounds and, when fully opaque with a near-uniform border, the border-connected backdrop is flood-filled away (`platform/garment-image.ts`) in both the server renderer (sharp) and the widget (canvas). All pieces are sized by one body-proportion unit (`platform/outfit-geometry.ts`).

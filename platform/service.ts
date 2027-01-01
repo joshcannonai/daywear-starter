@@ -51,6 +51,7 @@ import {
   scoreProduct,
 } from './shopping.js';
 import type { PlatformStore } from './store.js';
+import { type OutfitWidgetPayload, type WidgetLook, buildOutfitWidgetPayload } from './outfit-widget-data.js';
 import {
   type SuggestOutfitsInput,
   buildPackListData,
@@ -1295,6 +1296,40 @@ export class DaywearPlatformService {
       current_items: currentItems,
       slots,
     };
+  }
+
+  /**
+   * Model-hidden payload for the interactive outfit widget (MCP App resource):
+   * the suggested looks plus weather-ranked owned alternatives per slot.
+   */
+  async buildOutfitWidget(
+    accountId: string,
+    input: {
+      looks: WidgetLook[];
+      occasion?: string;
+      place?: string;
+      weather?: {
+        temp_f?: number;
+        low_f?: number;
+        high_f?: number;
+        temp_min_f?: number;
+        temp_max_f?: number;
+        conditions?: string[];
+      };
+    },
+  ): Promise<OutfitWidgetPayload | null> {
+    const looks = input.looks.filter(look => look.item_ids.length > 0);
+    if (!looks.length) return null;
+    const itemIds = [...new Set(looks.flatMap(look => look.item_ids))];
+    const session = await this.getOutfitSession(accountId, {
+      itemIds,
+      title: looks[0].title,
+      occasion: input.occasion,
+      place: input.place,
+      weather: toTokenWeather(input.weather),
+    });
+    const payload = buildOutfitWidgetPayload(session, { origin: this.appOrigin, looks });
+    return payload.looks.some(look => look.item_ids.length) ? payload : null;
   }
 
   async saveOutfitSession(

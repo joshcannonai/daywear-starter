@@ -5,6 +5,7 @@ import { AccountProvider, AccountSettings, useAccount } from './components/accou
 import { BrowserSignIn } from './components/BrowserSignIn';
 import AgentConnection from './components/AgentConnection';
 import { OutfitSwapPage } from './components/OutfitSwapPage';
+import { OutfitDemoPage } from './components/OutfitDemoPage';
 import { useWardrobePageTools } from './lib/use-wardrobe-page-tools';
 const WebMCPReview=import.meta.env.DEV?lazy(()=>import('./components/WebMCPReview')):null;
 import { isAuthCallback } from './lib/google-auth';
@@ -121,7 +122,7 @@ function matchOutfitSwapRoute(pathname: string): { outfitToken?: string; outfitI
 export default function App(){
  if(new URLSearchParams(window.location.search).get('browser-sign-in')==='1')return <BrowserSignIn/>;
  const swapRoute=matchOutfitSwapRoute(window.location.pathname);
- return <AccountProvider>{swapRoute?<OutfitSwapPage outfitToken={swapRoute.outfitToken} outfitId={swapRoute.outfitId}/>:window.location.pathname==='/agent-connect'?<AgentConnectionPage/>:<DaywearApp/>}</AccountProvider>;
+ return <AccountProvider>{swapRoute?<OutfitSwapPage outfitToken={swapRoute.outfitToken} outfitId={swapRoute.outfitId}/>:/^\/outfit-demo\/?$/.test(window.location.pathname)?<OutfitDemoPage/>:window.location.pathname==='/agent-connect'?<AgentConnectionPage/>:<DaywearApp/>}</AccountProvider>;
 }
 function AgentConnectionPage(){
  const account=useAccount();

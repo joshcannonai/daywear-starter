@@ -50,6 +50,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/outfit-demo",
+      "destination": "/index.html"
+    },
+    {
       "source": "/api/v1/(.*)",
       "destination": "/api/v1?__path=$1"
     }
