@@ -80,11 +80,30 @@ export interface GarmentViewSet {
   frames: string[] | null;
 }
 
+/** Parses `views.angles8` as a JSON array of eight HTTPS/root-relative URLs. */
+export function parseAngles8(raw: unknown, origin?: string): string[] | null {
+  let values: unknown = raw;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    try {
+      values = JSON.parse(trimmed);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(values) || values.length !== 8) return null;
+  const urls = values.map(value => normalizeWidgetImageUrl(value, origin));
+  return urls.every((url): url is string => Boolean(url)) ? urls : null;
+}
+
 /**
  * Reads front/back/rotation frames from a garment's `views` map.
  * `angle_<n>` keys use 45° steps (angle_0 front, angle_4 back) unless an index
  * above 7 is present, in which case they use 22.5° steps (angle_8 back).
  * `rotation16_<n>` keys always use 22.5° steps.
+ * `views.angles8` is a JSON array of the same eight 45° URLs and fills any
+ * missing `angle_0..angle_7` keys.
  */
 export function resolveGarmentViews(
   garment: { views?: Record<string, string> | null; back_cutout_url?: string | null },
@@ -106,6 +125,12 @@ export function resolveGarmentViews(
     Array.from({ length: n }, (_, i) => map.get(i)).every(Boolean) ? Array.from({ length: n }, (_, i) => map.get(i)!) : null;
 
   const angle = collect('angle');
+  const angles8 = parseAngles8(views.angles8, origin);
+  if (angles8) {
+    for (let i = 0; i < 8; i++) {
+      if (!angle.has(i)) angle.set(i, angles8[i]);
+    }
+  }
   const rotation16 = collect('rotation16');
   const angleSteps = [...angle.keys()].some(i => i > 7) ? 16 : 8;
 

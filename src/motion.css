@@ -1,0 +1,25 @@
+/* Shared DayWear motion tokens. Transform and opacity only. */
+:root {
+  --dw-ease-out: cubic-bezier(.2, .8, .2, 1);
+  --dw-ease-spring: cubic-bezier(.2, .9, .25, 1.15);
+  --dw-ease-in-out: cubic-bezier(.4, 0, .2, 1);
+  --dw-dur-instant: 90ms;
+  --dw-dur-fast: 150ms;
+  --dw-dur-med: 240ms;
+  --dw-dur-slow: 380ms;
+  --dw-dur-enter: 420ms;
+  --dw-press: 0.97;
+  --dw-stagger: 36ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dw-dur-instant: 1ms;
+    --dw-dur-fast: 1ms;
+    --dw-dur-med: 120ms;
+    --dw-dur-slow: 140ms;
+    --dw-dur-enter: 140ms;
+    --dw-press: 1;
+    --dw-stagger: 0ms;
+  }
+}

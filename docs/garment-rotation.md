@@ -42,12 +42,14 @@ Full sequences loop in numeric order. Large missing arcs return through the supp
 
 The local review covered all 102 catalog items and 916 available frames: 56 complete eight-view sets, 28 complete sixteen-view sets, one three-view partial set, and 17 front-only pieces. File/decode audit found no missing references. Contact-sheet review found no obvious reversed or wrong-item complete sequences; inferred pose and unseen details are not physically calibrated. Private evidence: `/private/tmp/daywear-rotation-audit/`.
 
-## Outfit widget (January 1, 2027)
+## Outfit widget (January 2, 2027)
 
 The interactive outfit (`/o/<token>`, `/outfit/<id>`, `/outfit-demo` and the `ui://daywear/outfit-widget-v1` MCP App) reads the platform `views` map:
 
 - `angle_0` (or the primary cutout) is the front; `angle_4` is the back for 45-degree sets, `angle_8` when any `angle_<n>` index above 7 exists, and `back_cutout_url` wins when present.
-- A complete `angle_0..angle_7`, `angle_0..angle_15` or `rotation16_0..rotation16_15` set switches that garment to frame scrubbing on the same drag gesture; the frame index follows the outfit's rotateY angle. Partial sets fall back to the front/back face swap.
+- `views.angles8` may hold a JSON array of the eight 45-degree URLs (`angle_0` through `angle_7`) and fills any missing `angle_<n>` keys.
+- A complete `angle_0..angle_7`, `angle_0..angle_15` or `rotation16_0..rotation16_15` set switches that garment to the 8-angle (or 16-angle) turntable. Dragging or scrubbing steps every garment in the outfit together, with a ~110ms crossfade between adjacent frames and 45-degree inertia detents. The torso stays painted over the waistband. Partial sets fall back to the front/back face swap.
 - A garment without a recorded back shows its mirrored, slightly darkened front while the back faces the viewer, and the stage shows a "Back estimated" label. The mirrored image is never stored or described as a back photo.
+- `/outfit-demo` uses sample garments with front images only, so the front/back fallback is expected there.
 
-Garment images are trimmed to their visible alpha bounds and, when fully opaque with a near-uniform border, the border-connected backdrop is flood-filled away (`platform/garment-image.ts`) in both the server renderer (sharp) and the widget (canvas). All pieces are sized by one body-proportion unit (`platform/outfit-geometry.ts`).
+Garment images are trimmed to their visible alpha bounds and, when fully opaque with a near-uniform border, the border-connected backdrop is flood-filled away (`platform/garment-image.ts`) in both the server renderer (sharp) and the widget (canvas). Cutouts that already have alpha skip knockout. Edges are defringed and resampled with premultiplied alpha so a light stage does not show a halo. All pieces are sized by one body-proportion unit (`platform/outfit-geometry.ts`). The widget prepares the current look's front faces first, then backs, frames, and tray alternatives, and keeps prepared bitmaps in memory plus IndexedDB so spinning, flipping, swapping, and repeat opens do not blank a face while a new source loads. Shared motion tokens live in `src/motion.css`.

@@ -5,8 +5,11 @@ import {
   alphaBounds,
   detectUniformBorder,
   hasMeaningfulAlpha,
+  defringeGarment,
   knockoutBackground,
+  prepareGarmentBuffer,
   prepareGarmentPixels,
+  resizeRgbaPremultiplied,
 } from '../platform/garment-image';
 import {
   TEE_HEIGHT_UNITS,
@@ -114,6 +117,48 @@ describe('background detection and knockout', () => {
     expect(out.data[i]).toBeGreaterThan(240);
     expect(result!.removedFraction).toBeGreaterThan(0.2);
     expect(result!.removedFraction).toBeLessThan(0.7);
+  });
+
+  test('defringe removes a light halo without eating a white tee or a dark hoodie', () => {
+    const tee = blank(40, 40, [0, 0, 0, 0]);
+    fillRect(tee, 10, 8, 20, 24, [246, 245, 242, 253]);
+    // Faint light fringe around the silhouette.
+    for (let x = 9; x <= 30; x++) {
+      tee.data.set([252, 252, 250, 40], (7 * 40 + x) * 4);
+      tee.data.set([252, 252, 250, 40], (32 * 40 + x) * 4);
+    }
+    const cleanedTee = defringeGarment(tee);
+    expect(alphaAt(cleanedTee, 20, 20)).toBe(255);
+    expect(alphaAt(cleanedTee, 20, 7)).toBe(0);
+    expect(cleanedTee.data[(20 * 40 + 20) * 4]).toBeGreaterThan(240);
+
+    const hoodie = blank(40, 40, [0, 0, 0, 0]);
+    fillRect(hoodie, 10, 8, 20, 24, [28, 30, 34, 255]);
+    for (let y = 8; y < 32; y++) hoodie.data.set([230, 230, 228, 72], (y * 40 + 9) * 4);
+    hoodie.data.set([230, 230, 228, 140], (16 * 40 + 9) * 4);
+    const cleanedHoodie = defringeGarment(hoodie);
+    expect(alphaAt(cleanedHoodie, 9, 12)).toBe(0);
+    expect(alphaAt(cleanedHoodie, 20, 16)).toBe(255);
+    expect(cleanedHoodie.data[(16 * 40 + 20) * 4]).toBeLessThan(40);
+    // Remaining edge pixels keep coverage but take the dark interior color.
+    expect(cleanedHoodie.data[(16 * 40 + 9) * 4]).toBeLessThan(40);
+  });
+
+  test('premultiplied resize does not leak white backdrop into a dark edge', () => {
+    const img = blank(8, 8, [255, 255, 255, 0]);
+    fillRect(img, 2, 2, 4, 4, [20, 22, 24, 255]);
+    const resized = resizeRgbaPremultiplied(img, 4, 4);
+    const i = (1 * 4 + 1) * 4;
+    expect(resized.data[i + 3]).toBeGreaterThan(200);
+    expect(resized.data[i]).toBeLessThan(40);
+  });
+
+  test('prepareGarmentBuffer skips knockout when the cutout already has alpha', () => {
+    const cutout = blank(32, 32, [240, 240, 240, 0]);
+    fillRect(cutout, 8, 8, 16, 16, [18, 18, 20, 255]);
+    const prepared = prepareGarmentBuffer(cutout, 32);
+    expect(prepared.knockedOut).toBe(false);
+    expect(prepared.bounds.w).toBeLessThanOrEqual(16);
   });
 
   test('leaves solid swatches and real cutouts untouched', () => {

@@ -91,6 +91,34 @@ You can also add pieces directly in the Atelier web UI via photo upload or retai
    ```
 4. When you call `render_outfit` or `GET /api/v1/outfits/:id/render`, DayWear fetches those HTTPS photos (with SSRF protection, 5-second timeout, 8 MB size cap, and raster content-type/magic-byte verification) and embeds them directly into the flat-lay SVG/PNG.
 
+### 3. Add 8-angle worn-look photos for the outfit turntable
+
+The interactive outfit (`/o/<token>`, `/outfit/<id>`, `/outfit-demo`, and the ChatGPT widget) can spin each garment through eight worn-look photos at 0°, 45°, 90°, 135°, 180°, 225°, 270°, and 315°.
+
+1. Upload WebP frames to Supabase Storage at:
+   ```text
+   closet-photos/<account>/<garment_id>/angles/angle_<deg>.webp
+   ```
+   Use degrees `0`, `45`, `90`, `135`, `180`, `225`, `270`, and `315`.
+2. Point the garment `views` map at those public HTTPS URLs:
+   ```json
+   {
+     "views": {
+       "angle_0": "https://<your-project-ref>.supabase.co/storage/v1/object/public/closet-photos/<account>/<garment_id>/angles/angle_0.webp",
+       "angle_1": "https://<your-project-ref>.supabase.co/storage/v1/object/public/closet-photos/<account>/<garment_id>/angles/angle_45.webp",
+       "angle_2": "https://<your-project-ref>.supabase.co/storage/v1/object/public/closet-photos/<account>/<garment_id>/angles/angle_90.webp",
+       "angle_3": "https://<your-project-ref>.supabase.co/storage/v1/object/public/closet-photos/<account>/<garment_id>/angles/angle_135.webp",
+       "angle_4": "https://<your-project-ref>.supabase.co/storage/v1/object/public/closet-photos/<account>/<garment_id>/angles/angle_180.webp",
+       "angle_5": "https://<your-project-ref>.supabase.co/storage/v1/object/public/closet-photos/<account>/<garment_id>/angles/angle_225.webp",
+       "angle_6": "https://<your-project-ref>.supabase.co/storage/v1/object/public/closet-photos/<account>/<garment_id>/angles/angle_270.webp",
+       "angle_7": "https://<your-project-ref>.supabase.co/storage/v1/object/public/closet-photos/<account>/<garment_id>/angles/angle_315.webp",
+       "angles8": "[\"https://<your-project-ref>.supabase.co/storage/v1/object/public/closet-photos/<account>/<garment_id>/angles/angle_0.webp\", \"...seven more URLs...\"]"
+     }
+   }
+   ```
+   `angle_0` is the front and `angle_4` is the back. `views.angles8` is optional when every `angle_0`..`angle_7` key is already set; it is a JSON array of the same eight URLs and fills any missing keys.
+3. A garment with a complete eight-frame set turns with the rest of the outfit. A garment without an angle set keeps the front/back swap. If no back photo is recorded, the widget mirrors the front and shows a **Back estimated** badge. `/outfit-demo` ships front-only sample garments, so that fallback is expected there.
+
 ---
 
 ## Connecting Any MCP Agent (`/api/agent/mcp`)

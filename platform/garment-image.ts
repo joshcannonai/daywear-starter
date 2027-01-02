@@ -63,11 +63,11 @@ export function hasMeaningfulAlpha(img: RgbaImage): boolean {
   return false;
 }
 
-function borderRingWidth(img: RgbaImage): number {
+export function borderRingWidth(img: RgbaImage): number {
   return Math.max(1, Math.min(4, Math.round(Math.min(img.width, img.height) * 0.01)));
 }
 
-const dist = (r: number, g: number, b: number, c: [number, number, number]) => {
+export const distRgb = (r: number, g: number, b: number, c: [number, number, number]) => {
   const dr = r - c[0];
   const dg = g - c[1];
   const db = b - c[2];
@@ -108,7 +108,7 @@ export function detectUniformBorder(img: RgbaImage, minUniformity = 0.9): Border
   let within = 0;
   let sumDist = 0;
   for (let i = 0; i < rs.length; i++) {
-    const d = dist(rs[i], gs[i], bs[i], color);
+    const d = distRgb(rs[i], gs[i], bs[i], color);
     if (d <= 20) {
       within++;
       sumDist += d;
@@ -209,12 +209,16 @@ export function knockoutBackground(
   for (let p = 0; p < total; p++) {
     const i = p * 4;
     if (mask[p]) {
+      // Clear RGB as well so later resampling cannot leak the backdrop into edges.
+      out[i] = 0;
+      out[i + 1] = 0;
+      out[i + 2] = 0;
       out[i + 3] = 0;
       continue;
     }
     const r = ring[p];
     if (!r) continue;
-    const d = dist(data[i], data[i + 1], data[i + 2], color);
+    const d = distRgb(data[i], data[i + 1], data[i + 2], color);
     const colorAlpha = Math.min(1, Math.max(0, (d - tolerance) / 24));
     const floor = r === 1 ? 0.2 : 0.65;
     const a = Math.max(floor, colorAlpha) * (data[i + 3] / 255);
@@ -231,9 +235,191 @@ export function knockoutBackground(
   return { image: { width, height, data: out }, removedFraction };
 }
 
+const PREP_MAX_EDGE = 720;
+
+/** Destination size that fits `maxEdge` without enlarging. */
+export function fitWithinEdge(width: number, height: number, maxEdge = PREP_MAX_EDGE): { w: number; h: number } {
+  const scale = Math.min(1, maxEdge / Math.max(width, height, 1));
+  return { w: Math.max(1, Math.round(width * scale)), h: Math.max(1, Math.round(height * scale)) };
+}
+
+/**
+ * Bilinear resize in premultiplied alpha so transparent backdrop RGB cannot
+ * bleed a light (or dark) halo into garment edges.
+ */
+export function resizeRgbaPremultiplied(img: RgbaImage, destW: number, destH: number): RgbaImage {
+  if (destW === img.width && destH === img.height) return img;
+  const src = img.data;
+  const out = new Uint8ClampedArray(destW * destH * 4);
+  const xRatio = img.width / destW;
+  const yRatio = img.height / destH;
+  const sample = (x: number, y: number, c: number) => src[(y * img.width + x) * 4 + c];
+  for (let y = 0; y < destH; y++) {
+    const sy = Math.min(img.height - 1, Math.max(0, (y + 0.5) * yRatio - 0.5));
+    const y0 = Math.floor(sy);
+    const y1 = Math.min(img.height - 1, y0 + 1);
+    const fy = sy - y0;
+    for (let x = 0; x < destW; x++) {
+      const sx = Math.min(img.width - 1, Math.max(0, (x + 0.5) * xRatio - 0.5));
+      const x0 = Math.floor(sx);
+      const x1 = Math.min(img.width - 1, x0 + 1);
+      const fx = sx - x0;
+      const i = (y * destW + x) * 4;
+      let a = 0;
+      const premul = [0, 0, 0];
+      for (const [cx, cy, w] of [
+        [x0, y0, (1 - fx) * (1 - fy)],
+        [x1, y0, fx * (1 - fy)],
+        [x0, y1, (1 - fx) * fy],
+        [x1, y1, fx * fy],
+      ] as const) {
+        const alpha = sample(cx, cy, 3) / 255;
+        a += alpha * w;
+        premul[0] += sample(cx, cy, 0) * alpha * w;
+        premul[1] += sample(cx, cy, 1) * alpha * w;
+        premul[2] += sample(cx, cy, 2) * alpha * w;
+      }
+      if (a <= 0.0001) {
+        out[i] = 0;
+        out[i + 1] = 0;
+        out[i + 2] = 0;
+        out[i + 3] = 0;
+        continue;
+      }
+      out[i] = Math.max(0, Math.min(255, Math.round(premul[0] / a)));
+      out[i + 1] = Math.max(0, Math.min(255, Math.round(premul[1] / a)));
+      out[i + 2] = Math.max(0, Math.min(255, Math.round(premul[2] / a)));
+      out[i + 3] = Math.max(0, Math.min(255, Math.round(a * 255)));
+    }
+  }
+  return { width: destW, height: destH, data: out };
+}
+
+/**
+ * Removes a ~1px fringe left by knockout or a prior cutout, then copies nearby
+ * interior garment color onto remaining edge pixels so a light stage cannot
+ * show a halo around dark cloth. White garments keep their own interior color.
+ */
+export function defringeGarment(img: RgbaImage): RgbaImage {
+  const { width, height, data } = img;
+  const total = width * height;
+  const exterior = new Uint8Array(total);
+  const stack = new Int32Array(total);
+  let top = 0;
+  const clear = (p: number) => data[p * 4 + 3] < 12;
+  const seed = (p: number) => {
+    if (!exterior[p] && clear(p)) {
+      exterior[p] = 1;
+      stack[top++] = p;
+    }
+  };
+  for (let x = 0; x < width; x++) {
+    seed(x);
+    seed((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y++) {
+    seed(y * width);
+    seed(y * width + width - 1);
+  }
+  while (top > 0) {
+    const p = stack[--top];
+    const x = p % width;
+    const y = (p - x) / width;
+    if (x > 0) seed(p - 1);
+    if (x < width - 1) seed(p + 1);
+    if (y > 0) seed(p - width);
+    if (y < height - 1) seed(p + width);
+  }
+
+  const out = new Uint8ClampedArray(data.length);
+  out.set(data);
+  const at = (x: number, y: number) => (y * width + x) * 4;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const p = y * width + x;
+      const i = p * 4;
+      if (exterior[p] || data[i + 3] === 0) {
+        out[i] = 0;
+        out[i + 1] = 0;
+        out[i + 2] = 0;
+        out[i + 3] = 0;
+        continue;
+      }
+      let touchesExterior = x === 0 || y === 0 || x === width - 1 || y === height - 1;
+      if (!touchesExterior) {
+        touchesExterior =
+          exterior[p - 1] === 1 || exterior[p + 1] === 1 || exterior[p - width] === 1 || exterior[p + width] === 1;
+      }
+      if (!touchesExterior) {
+        if (out[i + 3] >= 248) out[i + 3] = 255;
+        continue;
+      }
+      if (data[i + 3] < 96) {
+        out[i] = 0;
+        out[i + 1] = 0;
+        out[i + 2] = 0;
+        out[i + 3] = 0;
+        continue;
+      }
+      let found = false;
+      let ir = 0;
+      let ig = 0;
+      let ib = 0;
+      for (let oy = -2; oy <= 2 && !found; oy++) {
+        for (let ox = -2; ox <= 2; ox++) {
+          const nx = x + ox;
+          const ny = y + oy;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          const ni = at(nx, ny);
+          if (data[ni + 3] >= 220 && !exterior[ny * width + nx]) {
+            ir = data[ni];
+            ig = data[ni + 1];
+            ib = data[ni + 2];
+            found = true;
+            break;
+          }
+        }
+      }
+      if (found) {
+        out[i] = ir;
+        out[i + 1] = ig;
+        out[i + 2] = ib;
+      }
+    }
+  }
+  return { width, height, data: out };
+}
+
+export interface PreparedGarmentBuffer {
+  width: number;
+  height: number;
+  data: Uint8ClampedArray;
+  bounds: PixelBounds;
+  knockedOut: boolean;
+  removedFraction: number;
+}
+
+/**
+ * Resize (premultiplied), knock out only opaque uniform backdrops, defringe,
+ * and report trim bounds. Shared by the widget worker and the main-thread fallback.
+ */
+export function prepareGarmentBuffer(img: RgbaImage, maxEdge = PREP_MAX_EDGE): PreparedGarmentBuffer {
+  const size = fitWithinEdge(img.width, img.height, maxEdge);
+  const resized = size.w === img.width && size.h === img.height ? img : resizeRgbaPremultiplied(img, size.w, size.h);
+  const prepared = prepareGarmentPixels(resized);
+  return {
+    width: prepared.image.width,
+    height: prepared.image.height,
+    data: prepared.image.data instanceof Uint8ClampedArray ? prepared.image.data : new Uint8ClampedArray(prepared.image.data),
+    bounds: prepared.bounds,
+    knockedOut: prepared.knockedOut,
+    removedFraction: prepared.removedFraction,
+  };
+}
+
 /**
  * Knocks out a uniform backdrop when the image has no real transparency, then
- * measures the visible alpha bounds for trimming.
+ * defringes cutout edges and measures the visible alpha bounds for trimming.
  */
 export function prepareGarmentPixels(img: RgbaImage): PreparedGarmentPixels {
   let image = img;
@@ -247,6 +433,7 @@ export function prepareGarmentPixels(img: RgbaImage): PreparedGarmentPixels {
       removedFraction = result.removedFraction;
     }
   }
+  image = defringeGarment(image);
   const bounds = alphaBounds(image) ?? { x: 0, y: 0, w: img.width, h: img.height };
   return { image, bounds, knockedOut, removedFraction };
 }
