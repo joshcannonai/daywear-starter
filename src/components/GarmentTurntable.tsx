@@ -35,6 +35,7 @@ export function GarmentTurntable({
 	const [failed, setFailed] = useState<Set<string>>(() => new Set());
 	const selected = garmentRotationPosition(rotation, step);
 	const image = reference?.image ?? selected.image;
+	const [shownImage, setShownImage] = useState<string | undefined>(undefined);
 	const label =
 		reference?.view ??
 		`${selected.label.split(" · ")[0]}${selected.label.includes("°") && !selected.label.includes(" · ") ? "" : ` · ${selected.degrees}°`}`;
@@ -59,8 +60,12 @@ export function GarmentTurntable({
 	const sequenceBounds = rotationImages
 		.map((url) => bounds[url])
 		.filter((view): view is GarmentBounds => Boolean(view));
-	const ready = Boolean(image && loaded.has(image) && (reference || settled));
+	const ready = Boolean(shownImage);
 	const unavailable = !image || failed.has(image);
+
+	useEffect(() => {
+		if (image && loaded.has(image)) setShownImage(image);
+	}, [image, loaded]);
 
 	useEffect(() => {
 		if (!stage.current) return;
@@ -86,11 +91,11 @@ export function GarmentTurntable({
 						key={url}
 						src={url}
 						style={
-							!reference && settled && size.width && bounds[url]
+							!reference && size.width && bounds[url]
 								? {
 										...garmentFrameLayout(
 											bounds[url],
-											sequenceBounds,
+											sequenceBounds.length ? sequenceBounds : [bounds[url]!],
 											size.width,
 											size.height,
 										),
@@ -99,9 +104,9 @@ export function GarmentTurntable({
 									}
 								: undefined
 						}
-						className={`garment-turntable-frame${url === image && ready ? " is-current" : ""}`}
-						alt={url === image ? `${name}, ${label.toLowerCase()} view` : ""}
-						aria-hidden={url !== image || !ready}
+						className={`garment-turntable-frame${url === shownImage ? " is-current" : ""}`}
+						alt={url === shownImage ? `${name}, ${label.toLowerCase()} view` : ""}
+						aria-hidden={url !== shownImage}
 						loading="eager"
 						decoding="async"
 						draggable={false}

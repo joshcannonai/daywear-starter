@@ -22,6 +22,21 @@ function LookDetails({look,onUpdate}:{look:DemoLook;onUpdate?:Props['onUpdate']}
   </form>;
   return <div className="saved-look-details">{look.note&&<p>{look.note}</p>}{onUpdate&&<button className="saved-look-edit" onClick={()=>{setName(look.name);setNote(look.note??'');setEditing(true)}}><Pencil size={13}/>Edit name & notes</button>}</div>;
 }
+function DecodedLookImage({src,alt,className,onError}:{src:string;alt:string;className:string;onError:()=>void}){
+  const [shown,setShown]=useState(src);
+  useEffect(()=>{
+    if(src===shown)return;
+    let cancelled=false;
+    const image=new Image();
+    image.src=src;
+    const reveal=()=>{if(!cancelled)setShown(src)};
+    if(image.decode) void image.decode().then(reveal).catch(reveal);
+    else if(image.complete) reveal();
+    else image.onload=reveal;
+    return()=>{cancelled=true};
+  },[src,shown]);
+  return <img className={className} src={shown} alt={alt} onError={onError}/>;
+}
 function SavedFitThumbnail({look,garments}:{look:DemoLook;garments:Garment[]}) {
   const preview=look.frames?.find(view=>view.angle===0)??look.frames?.[0];
   const [failedPreview,setFailedPreview]=useState<string|null>(null);
@@ -70,7 +85,7 @@ export function Outfits({looks,garments,onLoad,onShare,onInspect,onUpdate,onRemo
     <div className="saved-look-heading"><div><p className="eyebrow">{look.createdBy&&look.createdBy!=='owner'?`Agent suggestion · ${look.createdBy}`:'Your look book'}</p><h3>{look.name}</h3>{look.createdBy&&look.createdBy!=='owner'&&<div className="platform-pill-row"><span className="platform-pill agent-badge">Agent proposal</span>{look.status&&<span className="platform-pill">{look.status}</span>}{look.context?.place&&<span className="platform-pill">{look.context.place}</span>}{look.context?.weather?.temp_f!==undefined&&<span className="platform-pill">{look.context.weather.temp_f}°F</span>}</div>}</div><div className="saved-look-heading-controls">{onUpdate&&<button className="saved-look-heart" aria-label={look.favorite?"Remove fit from favorites":"Favorite fit"} aria-pressed={Boolean(look.favorite)} onClick={()=>onUpdate(look,{favorite:!look.favorite})}><Heart size={20} fill={look.favorite?'currentColor':'none'}/></button>}<div className="saved-look-paging"><button aria-label="Previous outfit" disabled={visibleLooks.length<2} onClick={()=>select(index-1)}><Icon name="left"/></button><span>{index+1} / {visibleLooks.length}</span><button aria-label="Next outfit" disabled={visibleLooks.length<2} onClick={()=>select(index+1)}><Icon name="right"/></button></div></div></div>
     <div className="saved-look-content">
       <div className="saved-look-stage" role="group" aria-label="Outfit preview. Use arrow keys to rotate available views." tabIndex={0} onKeyDown={event=>{if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();event.stopPropagation();turn(event.key==='ArrowLeft'?-1:1)}}}>
-        {frame&&failedUrl!==frame.url?<img className="saved-look-model" src={frame.url} alt={`${look.name}, ${angles[frame.angle]} view`} onError={()=>setFailedUrl(frame.url)}/>:resolvedFlatlayUrl&&failedUrl!==look.flatlayUrl?<img className="saved-look-model" src={resolvedFlatlayUrl} alt={`${look.name} flat-lay preview`} onError={()=>setFailedUrl(look.flatlayUrl!)}/>:<div className="saved-look-flatlay" data-count={pieces.length}>{pieces.map(piece=><img key={piece.id} src={piece.image} alt={piece.name}/>)}{!pieces.length&&<p>Piece images are unavailable.</p>}</div>}
+        {frame&&failedUrl!==frame.url?<DecodedLookImage className="saved-look-model" src={frame.url} alt={`${look.name}, ${angles[frame.angle]} view`} onError={()=>setFailedUrl(frame.url)}/>:resolvedFlatlayUrl&&failedUrl!==look.flatlayUrl?<DecodedLookImage className="saved-look-model" src={resolvedFlatlayUrl} alt={`${look.name} flat-lay preview`} onError={()=>setFailedUrl(look.flatlayUrl!)}/>:<div className="saved-look-flatlay" data-count={pieces.length}>{pieces.map(piece=><img key={piece.id} src={piece.image} alt={piece.name}/>)}{!pieces.length&&<p>Piece images are unavailable.</p>}</div>}
         {frames.length>1&&<><button className="saved-turn previous" aria-label="Previous angle" onClick={()=>turn(-1)}><Icon name="left"/></button><button className="saved-turn next" aria-label="Next angle" onClick={()=>turn(1)}><Icon name="right"/></button></>}
         <span className="saved-look-view-label">{frame?failedUrl===frame.url?'View unavailable':angles[frame.angle]:look.flatlayUrl?'Flat-lay preview':'Saved combination'}</span>
       </div>

@@ -1,4 +1,4 @@
-import { type BodyZone, type GarmentShape, classifyBodyZone, classifyGarmentShape, layoutStackedOutfit, ZONE_DEPTH_PX } from '../../platform/outfit-geometry';
+import { type BodyZone, type GarmentShape, classifyBodyZone, classifyGarmentShape, layoutStackedOutfit, ZONE_DEPTH_PX, ZONE_Z_ORDER } from '../../platform/outfit-geometry';
 import {
   type OutfitWidgetPayload,
   type WidgetLook,
@@ -6,7 +6,7 @@ import {
   type WidgetSlot,
   WIDGET_SLOTS,
 } from '../../platform/outfit-widget-data';
-import { type PreparedImage, preloadFrames, prepareGarmentImage } from './image-prep';
+import { type PreparedImage, decodeDisplaySrc, isDisplaySrcDecoded, preloadFrames, preloadGarmentUrls, prepareAndDecode, prepareGarmentImage } from './image-prep';
 import {
   type SpinState,
   clampVelocity,
@@ -113,6 +113,7 @@ interface PieceView {
   front: HTMLDivElement;
   back: HTMLDivElement | null;
   billboard: HTMLImageElement | null;
+  billboardPrev: HTMLImageElement | null;
   frames: string[] | null;
   depth: number;
   lastFrame: number;
@@ -129,25 +130,34 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
   let traySlot: WidgetSlot | null = null;
   let trayTargetId: string | null = null;
   let enteringId: string | null = null;
+  let exitingId: string | null = null;
+  let exitTimer = 0;
   let saveState: { kind: 'idle' | 'saving' | 'saved' | 'error'; message?: string } = { kind: 'idle' };
   let spin: SpinState = { angle: 0, velocity: 0, target: null };
   let interacted = false;
   let destroyed = false;
+  let preparedOnce = false;
   let rafId = 0;
   let lastTick = 0;
+  let trayCloseTimer = 0;
   const prepared = new Map<string, PreparedImage>();
   const pieceViews = new Map<string, PieceView>();
+  const decodedFrames = new Set<string>();
 
   // Skeleton
-  const root = el('div', { class: `ow-root${options.wide ? ' is-wide' : ''}${reduced ? ' is-reduced' : ''}` });
+  const root = el('div', { class: `ow-root is-preparing${options.wide ? ' is-wide' : ''}${reduced ? ' is-reduced' : ''}` });
   const header = el('header', { class: 'ow-header' });
   const looksBar = el('div', { class: 'ow-looks', role: 'group', 'aria-label': 'Suggested looks' });
   const stage = el('div', { class: 'ow-stage', 'aria-label': 'Outfit preview. Drag to spin, tap a piece to swap it.' });
   const floor = el('div', { class: 'ow-floor', 'aria-hidden': 'true' });
   const figure = el('div', { class: 'ow-figure' });
+  const skeleton = el('div', { class: 'ow-skeleton', 'aria-hidden': 'true' }, [
+    el('div', { class: 'ow-skel-bone ow-skel-top' }),
+    el('div', { class: 'ow-skel-bone ow-skel-bottom' }),
+  ]);
   const readout = el('div', { class: 'ow-readout', 'aria-live': 'polite' });
   const facePill = el('span', { class: 'ow-pill', text: 'Front' });
-  const estimatePill = el('span', { class: 'ow-pill is-estimate', text: 'Back estimated', hidden: true });
+  const estimatePill = el('span', { class: 'ow-pill is-estimate', text: 'Back estimated' });
   readout.append(facePill, estimatePill);
   const flipBtn = el('button', { type: 'button', class: 'ow-flip', 'aria-label': 'Flip outfit to show the back' }, ['⟲ Flip']);
   const hint = el('div', { class: 'ow-hint', text: reduced ? 'Tap a piece to swap · Flip to see the back' : 'Drag to spin · tap a piece to swap' });
@@ -173,11 +183,13 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
   }
   scrubTrack.append(thumb);
   scrub.append(scrubTrack);
-  stage.append(floor, figure, readout, flipBtn, hint, scrub);
+  stage.append(floor, figure, skeleton, readout, flipBtn, hint, scrub);
 
   const piecesBar = el('div', { class: 'ow-pieces', role: 'group', 'aria-label': 'Pieces in this outfit' });
   const side = el('div', { class: 'ow-side' });
-  const trayHost = el('div');
+  const trayHost = el('div', { class: 'ow-tray-host' });
+  const trayClip = el('div', { class: 'ow-tray-clip' });
+  trayHost.append(trayClip);
   const saveBar = el('div', { class: 'ow-savebar' });
   side.append(trayHost, saveBar);
   root.append(header, looksBar, stage, piecesBar, side);
@@ -188,21 +200,76 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
   const activePieces = () => activeIds.map(pieceById).filter((p): p is WidgetPiece => Boolean(p));
 
   const imageFor = (url: string | null): PreparedImage | null => (url ? prepared.get(url) ?? null : null);
-  const ensurePrepared = (urls: (string | null)[]) => {
+
+  const turntableFrameCount = (): number => {
+    if (reduced) return 0;
+    const pieces = activePieces();
+    if (!pieces.length) return 0;
+    const counts = pieces.map(p => p.frames?.length ?? 0);
+    return counts.every(c => c >= 6) ? Math.min(...counts) : 0;
+  };
+  const activeDetentStep = (): number => {
+    const count = turntableFrameCount();
+    return count >= 6 ? 360 / count : 180;
+  };
+
+  const rememberPrepared = async (urls: (string | null)[]) => {
     const missing = urls.filter((u): u is string => Boolean(u) && !prepared.has(u!));
     if (!missing.length) return;
-    void Promise.all(
+    await Promise.all(
       missing.map(url =>
         prepareGarmentImage(url)
           .then(result => prepared.set(url, result))
           .catch(() => prepared.set(url, { src: url, aspect: null, processed: false, knockedOut: false })),
       ),
-    ).then(() => {
+    );
+  };
+
+  const idle = (task: () => void) => {
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    if (typeof ric === 'function') ric(task, { timeout: 900 });
+    else window.setTimeout(task, 32);
+  };
+
+  const warmLooks = () => {
+    const frontUrls = activePieces().map(p => p.front);
+    const backUrls = activePieces().flatMap(p => [p.back, ...(p.frames ?? [])]);
+    const laterUrls = [
+      ...Object.values(payload.alternatives).flatMap(ids => ids.map(id => pieceById(id)?.front ?? null)),
+      ...payload.looks.flatMap(entry => entry.item_ids.flatMap(id => {
+        const piece = pieceById(id);
+        return piece ? [piece.front, piece.back] : [];
+      })),
+    ];
+    preloadGarmentUrls(frontUrls);
+    // Reveal as soon as the front faces of the current outfit are decoded.
+    // Backs, frames, and tray alternatives wait until after that first paint.
+    void rememberPrepared(frontUrls).then(() => {
       if (destroyed) return;
+      preparedOnce = true;
       renderFigure();
       renderPiecesBar();
-      if (traySlot) renderTray();
+      if (traySlot) renderTray(false);
+      revealWhenFacesReady();
+      idle(() => {
+        if (destroyed) return;
+        void rememberPrepared(backUrls).then(() => {
+          if (destroyed) return;
+          renderFigure();
+        });
+        void rememberPrepared(laterUrls).then(() => {
+          if (destroyed) return;
+          refreshPieceThumbs();
+          if (traySlot) renderTray(false);
+        });
+        const frames = activePieces().flatMap(p => p.frames ?? []);
+        if (frames.length) void preloadFrames(frames).then(() => frames.forEach(url => decodedFrames.add(url)));
+      });
     });
+  };
+
+  const syncSaveBarHeight = () => {
+    root.style.setProperty('--ow-savebar-h', `${Math.ceil(saveBar.getBoundingClientRect().height) || 76}px`);
   };
 
   // ---------- Header & looks ----------
@@ -235,7 +302,14 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
     traySlot = null;
     trayTargetId = null;
     saveState = { kind: 'idle' };
+    const urls = activePieces().flatMap(p => [p.front, p.back]);
+    if (!urls.every(url => !url || prepared.has(url))) {
+      preparedOnce = false;
+      root.classList.add('is-preparing');
+      root.classList.remove('is-revealed');
+    }
     renderAll();
+    warmLooks();
   }
 
   // ---------- Figure ----------
@@ -246,22 +320,69 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
     return wrap;
   }
 
-  function faceContent(face: HTMLDivElement, image: PreparedImage | null, fallback: () => HTMLElement, alt: string, key: string) {
+  function paintFace(face: HTMLDivElement, image: PreparedImage | null, fallback: () => HTMLElement, alt: string, key: string, crossfade: boolean) {
     const contentKey = image ? image.src : `placeholder:${key}`;
     if (face.dataset.contentKey === contentKey) return;
+    const previous = face.dataset.contentKey;
     face.dataset.contentKey = contentKey;
-    face.replaceChildren();
-    if (image) {
-      face.append(el('img', { src: image.src, alt, draggable: 'false' }));
-      if (image.processed) {
-        const sheen = el('span', { class: 'ow-sheen', 'aria-hidden': 'true' });
-        sheen.style.setProperty('-webkit-mask-image', `url("${image.src}")`);
-        sheen.style.setProperty('mask-image', `url("${image.src}")`);
+    const sheenMask = (src: string) => {
+      let sheen = face.querySelector<HTMLElement>('.ow-sheen');
+      if (!sheen) {
+        sheen = el('span', { class: 'ow-sheen', 'aria-hidden': 'true' });
         face.append(sheen);
       }
-    } else {
-      face.append(fallback());
+      sheen.style.setProperty('-webkit-mask-image', `url("${src}")`);
+      sheen.style.setProperty('mask-image', `url("${src}")`);
+    };
+    if (!image) {
+      face.replaceChildren(fallback());
+      revealWhenFacesReady();
+      return;
     }
+    const current = face.querySelector<HTMLImageElement>('img.is-ready, img:not(.is-outgoing):not(.is-incoming)');
+    const next = el('img', { src: image.src, alt, draggable: 'false', class: 'is-incoming' });
+    const commit = () => {
+      if (face.dataset.contentKey !== contentKey) {
+        next.remove();
+        return;
+      }
+      if (current && current !== next && crossfade && previous) {
+        current.classList.add('is-outgoing');
+        current.classList.remove('is-ready');
+        next.classList.remove('is-incoming');
+        next.classList.add('is-ready');
+        window.setTimeout(() => current.remove(), reduced ? 0 : 260);
+      } else {
+        face.querySelectorAll('img, .ow-placeholder').forEach(node => {
+          if (node !== next) node.remove();
+        });
+        next.classList.remove('is-incoming');
+        next.classList.add('is-ready');
+      }
+      if (image.processed) sheenMask(image.src);
+      else face.querySelector('.ow-sheen')?.remove();
+      revealWhenFacesReady();
+    };
+    face.append(next);
+    if (isDisplaySrcDecoded(image.src)) commit();
+    else if (next.decode) void next.decode().then(commit).catch(commit);
+    else commit();
+  }
+
+  function revealWhenFacesReady() {
+    if (!preparedOnce) return;
+    const faces = [...figure.querySelectorAll<HTMLElement>('.ow-face.ow-front')];
+    const finishReveal = () => {
+      root.classList.remove('is-preparing');
+      root.classList.add('is-revealed');
+      window.setTimeout(() => root.classList.remove('is-revealed'), reduced ? 0 : 440);
+    };
+    if (!faces.length) {
+      finishReveal();
+      return;
+    }
+    const waiting = faces.some(face => face.querySelector('img.is-incoming') && !face.querySelector('img.is-ready'));
+    if (!waiting) finishReveal();
   }
 
   function renderFigure() {
@@ -276,10 +397,25 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
       return { zone, shape, aspect: imageFor(piece.front)?.aspect ?? null };
     });
     const layout = layoutStackedOutfit(inputs, box, { upperSpread: 0, legGapScale: 0.55 });
+    const isTurntable = turntableFrameCount() >= 6;
+    root.classList.toggle('is-turntable', isTurntable);
+    const placements = layout.placements.map(placement => ({ ...placement, rect: { ...placement.rect } }));
+    if (isTurntable) {
+      const top = placements.find(p => p.zone === 'base') ?? placements.find(p => p.zone === 'mid' || p.zone === 'outer');
+      const bottom = placements.find(p => p.zone === 'bottom');
+      const shoes = placements.filter(p => p.zone === 'footwear');
+      if (top && bottom) {
+        const overlap = Math.max(12, Math.round(top.rect.h * 0.14));
+        const desired = top.rect.y + top.rect.h - overlap;
+        const dy = desired - bottom.rect.y;
+        bottom.rect.y += dy;
+        for (const shoe of shoes) shoe.rect.y += dy;
+      }
+    }
     const seen = new Set<string>();
     const zoneCounts = new Map<BodyZone, number>();
 
-    for (const placement of layout.placements) {
+    for (const placement of placements) {
       const piece = pieces[placement.index];
       seen.add(piece.id);
       const n = zoneCounts.get(placement.zone) ?? 0;
@@ -293,12 +429,29 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
         const front = el('div', { class: 'ow-face ow-front' });
         const back = frames ? null : el('div', { class: 'ow-face ow-back' });
         let billboard: HTMLImageElement | null = null;
+        let billboardPrev: HTMLImageElement | null = null;
         if (frames) {
-          billboard = el('img', { src: frames[0], alt: piece.name, draggable: 'false' });
+          billboard = el('img', { alt: piece.name, draggable: 'false', class: 'ow-frame-curr is-incoming' });
+          billboardPrev = el('img', { alt: '', 'aria-hidden': 'true', draggable: 'false', class: 'ow-frame-prev', style: 'opacity:0' });
           front.classList.add('ow-billboard');
           front.style.backfaceVisibility = 'visible';
-          front.append(billboard);
-          void preloadFrames(frames);
+          front.append(billboard, billboardPrev);
+          const firstUrl = frames[0];
+          const markFirstReady = () => {
+            if (!billboard) return;
+            decodedFrames.add(firstUrl);
+            billboard.src = firstUrl;
+            billboard.classList.remove('is-incoming');
+            billboard.classList.add('is-ready');
+            revealWhenFacesReady();
+          };
+          if (decodedFrames.has(firstUrl) || isDisplaySrcDecoded(firstUrl)) {
+            markFirstReady();
+          } else {
+            billboard.src = firstUrl;
+            void decodeDisplaySrc(firstUrl).then(markFirstReady);
+          }
+          void preloadFrames(frames.slice(1)).then(() => frames.forEach(url => decodedFrames.add(url)));
         }
         node.append(front);
         if (back) node.append(back);
@@ -309,15 +462,17 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
           }
         });
         figure.append(node);
-        view = { id: piece.id, root: node, front, back, billboard, frames, depth, lastFrame: -1 };
+        view = { id: piece.id, root: node, front, back, billboard, billboardPrev, frames, depth, lastFrame: frames ? 0 : -1 };
         pieceViews.set(piece.id, view);
       }
       view.depth = depth;
       const { rect } = placement;
-      Object.assign(view.root.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px` });
+      Object.assign(view.root.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px`, zIndex: String(ZONE_Z_ORDER[placement.zone] + n) });
       view.root.setAttribute('aria-label', `${SLOT_LABELS[piece.slot].title}: ${piece.name}. Swap`);
+      view.root.classList.remove('is-exit');
       view.root.classList.toggle('is-selected', trayTargetId === piece.id);
       const alignClass = placement.zone === 'bottom' || placement.zone === 'footwear' ? 'is-bottom' : placement.zone === 'accessory' ? '' : 'is-top';
+      const swapping = enteringId === piece.id;
 
       if (!view.frames) {
         const frontImage = imageFor(piece.front);
@@ -325,19 +480,25 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
         const backImage = backUrl ? imageFor(backUrl) : frontImage;
         view.front.className = `ow-face ow-front ${alignClass}`;
         view.front.style.transform = `translateZ(${depth}px)`;
-        faceContent(view.front, frontImage, () => buildPlaceholder(piece, placement.shape), piece.name, `${placement.shape}:${piece.color_primary}`);
+        if (frontImage || !piece.front || !view.front.querySelector('img')) {
+          paintFace(view.front, frontImage, () => buildPlaceholder(piece, placement.shape), piece.name, `${placement.shape}:${piece.color_primary}`, swapping);
+        }
         if (view.back) {
-          view.back.className = `ow-face ow-back ${alignClass}${backUrl ? '' : ' is-mirrored'}`;
+          const pendingBack = Boolean(backUrl) && !backImage;
+          view.back.className = `ow-face ow-back ${alignClass}${backUrl && !pendingBack ? '' : ' is-mirrored'}`;
           view.back.style.transform = `rotateY(180deg) translateZ(${depth}px)`;
-          faceContent(view.back, backImage, () => buildPlaceholder(piece, placement.shape), `${piece.name} (back)`, `${placement.shape}:${piece.color_primary}`);
+          const shownBack = backImage ?? (pendingBack ? frontImage : backImage);
+          if (shownBack || !(backUrl ?? piece.front) || !view.back.querySelector('img')) {
+            paintFace(view.back, shownBack, () => buildPlaceholder(piece, placement.shape), `${piece.name} (back)`, `${placement.shape}:${piece.color_primary}`, swapping);
+          }
         }
       } else {
         view.front.className = `ow-face ow-front ow-billboard ${alignClass}`;
       }
 
-      if (enteringId === piece.id) {
+      if (swapping) {
         const node = view.root;
-        node.classList.remove('is-enter');
+        node.classList.remove('is-enter', 'is-exit');
         void node.offsetWidth;
         node.classList.add('is-enter');
         window.setTimeout(() => node.classList.remove('is-enter'), 480);
@@ -345,12 +506,22 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
     }
     enteringId = null;
     for (const [id, view] of pieceViews) {
-      if (!seen.has(id)) {
-        view.root.remove();
-        pieceViews.delete(id);
+      if (seen.has(id)) continue;
+      if (id === exitingId) {
+        view.root.classList.remove('is-enter');
+        view.root.classList.add('is-exit');
+        window.clearTimeout(exitTimer);
+        exitTimer = window.setTimeout(() => {
+          if (pieceViews.get(id) !== view) return;
+          view.root.remove();
+          pieceViews.delete(id);
+          if (exitingId === id) exitingId = null;
+        }, reduced ? 0 : 260);
+        continue;
       }
+      view.root.remove();
+      pieceViews.delete(id);
     }
-    ensurePrepared(pieces.flatMap(p => [p.front, p.back]));
     applySpin();
   }
 
@@ -359,7 +530,40 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
     const { angle } = spin;
     const back = isBackFacing(angle);
     const signed = signedAngle(angle);
-    if (!reduced) {
+    const isTurntable = turntableFrameCount() >= 6;
+    if (!reduced && isTurntable) {
+      figure.style.transform = '';
+      floor.style.setProperty('--ow-floor', '0.92');
+      for (const view of pieceViews.values()) {
+        if (!view.frames || !view.billboard) continue;
+        view.front.style.transform = '';
+        const index = frameIndexForAngle(-angle, view.frames.length);
+        if (index !== view.lastFrame) {
+          const next = view.frames[index];
+          const apply = () => {
+            if (!view.billboard || view.frames?.[index] !== next) return;
+            const prevSrc = view.billboard.getAttribute('src');
+            if (view.billboardPrev && prevSrc && prevSrc !== next && view.lastFrame !== -1) {
+              view.billboardPrev.style.transition = 'none';
+              view.billboardPrev.src = prevSrc;
+              view.billboardPrev.style.opacity = '1';
+              view.billboard.src = next;
+              void view.billboardPrev.offsetWidth;
+              view.billboardPrev.style.transition = '';
+              view.billboardPrev.style.opacity = '0';
+            } else {
+              view.billboard.src = next;
+            }
+            view.lastFrame = index;
+          };
+          if (decodedFrames.has(next)) apply();
+          else void decodeDisplaySrc(next).then(() => {
+            decodedFrames.add(next);
+            if (frameIndexForAngle(-spin.angle, view.frames!.length) === index) apply();
+          });
+        }
+      }
+    } else if (!reduced) {
       figure.style.transform = `rotateY(${angle}deg)`;
       root.style.setProperty('--ow-shade', sideShade(angle).toFixed(3));
       root.style.setProperty('--ow-sheen', `${sheenPosition(angle).toFixed(1)}%`);
@@ -367,23 +571,31 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
       floor.style.setProperty('--ow-floor', (0.62 + 0.38 * Math.abs(Math.cos((angle * Math.PI) / 180))).toFixed(3));
       for (const view of pieceViews.values()) {
         if (!view.frames || !view.billboard) continue;
-        // Billboard faces the viewer; the captured frame supplies the turn.
         view.front.style.transform = `translateZ(${view.depth}px) rotateY(${-angle}deg)`;
-        const index = frameIndexForAngle(angle, view.frames.length);
+        const index = frameIndexForAngle(-angle, view.frames.length);
         if (index !== view.lastFrame) {
-          view.lastFrame = index;
-          view.billboard.src = view.frames[index];
+          const next = view.frames[index];
+          const apply = () => {
+            if (!view.billboard || view.frames?.[index] !== next) return;
+            view.lastFrame = index;
+            view.billboard.src = next;
+          };
+          if (decodedFrames.has(next)) apply();
+          else void decodeDisplaySrc(next).then(() => {
+            decodedFrames.add(next);
+            apply();
+          });
         }
       }
     } else {
       root.classList.toggle('show-back', back);
     }
     const mirroredVisible = back && activePieces().some(p => !p.back && !(p.frames && !reduced));
-    estimatePill.hidden = !mirroredVisible;
+    estimatePill.classList.toggle('is-visible', mirroredVisible);
     const label = Math.abs(signed) < 8 ? 'Front' : Math.abs(signed) > 172 ? 'Back' : `${Math.round(Math.abs(signed))}° ${signed > 0 ? 'right' : 'left'}`;
     if (facePill.textContent !== label) facePill.textContent = label;
     const pct = ((signed + 180) / 360) * 100;
-    thumb.style.left = `${pct}%`;
+    thumb.style.transform = `translateX(${(pct / 100) * scrubTrack.clientWidth}px)`;
     scrub.setAttribute('aria-valuenow', String(Math.round(signed)));
     scrub.setAttribute('aria-valuetext', label);
     flipBtn.setAttribute('aria-label', back ? 'Flip outfit to show the front' : 'Flip outfit to show the back');
@@ -398,7 +610,7 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
       applySpin();
       return;
     }
-    const result = stepSpin(spin, dt);
+    const result = stepSpin(spin, dt, activeDetentStep());
     spin = result.state;
     applySpin();
     if (!result.resting) rafId = requestAnimationFrame(tick);
@@ -511,10 +723,12 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
     stage.classList.remove('is-dragging');
     if (!current.moved) {
       if (current.source === 'stage') {
-        if (current.pieceId) {
-          openTrayFor(current.pieceId);
-          if (!reduced && spin.angle !== nearestDetent(spin.angle)) {
-            spin = { angle: spin.angle, velocity: 0, target: releaseTarget(spin.angle, 0) };
+        const picked = current.pieceId;
+        if (picked) {
+          openTrayFor(picked);
+          const step = activeDetentStep();
+          if (!reduced && spin.angle !== nearestDetent(spin.angle, step)) {
+            spin = { angle: spin.angle, velocity: 0, target: releaseTarget(spin.angle, 0, step) };
             kick();
           }
         } else flip();
@@ -536,7 +750,7 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
       current.source === 'stage' && span > 0.005 && performance.now() - last.t < 80
         ? clampVelocity((last.a - first.a) / span)
         : 0;
-    spin = { angle: spin.angle, velocity, target: releaseTarget(spin.angle, velocity) };
+    spin = { angle: spin.angle, velocity, target: releaseTarget(spin.angle, velocity, activeDetentStep()) };
     kick();
   }
 
@@ -554,7 +768,7 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
     flip();
   });
   scrub.addEventListener('keydown', event => {
-    const step = event.shiftKey ? 45 : 15;
+    const step = turntableFrameCount() >= 6 ? activeDetentStep() : (event.shiftKey ? 45 : 15);
     let target: number | null = null;
     if (event.key === 'ArrowRight' || event.key === 'ArrowUp') target = spin.angle + step;
     else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') target = spin.angle - step;
@@ -578,44 +792,126 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
   });
 
   // ---------- Pieces bar ----------
-  function thumbFor(piece: WidgetPiece): HTMLElement {
+  function decodedThumb(src: string | null, color: string): HTMLElement {
+    if (!src) return el('span', { class: 'ow-swatch', style: `background:${swatch(color)}` });
+    const img = el('img', { alt: '', decoding: 'async', class: isDisplaySrcDecoded(src) ? '' : 'is-pending' });
+    const show = () => {
+      img.src = src;
+      img.classList.remove('is-pending');
+    };
+    if (isDisplaySrcDecoded(src)) show();
+    else void decodeDisplaySrc(src).then(show).catch(show);
+    return img;
+  }
+
+  function refreshChipThumb(btn: HTMLElement, piece: WidgetPiece) {
+    const host = btn.querySelector<HTMLElement>('.ow-chip-thumb');
+    if (!host) return;
     const image = imageFor(piece.front);
     const src = image?.src ?? piece.front;
-    return el('span', { class: 'ow-chip-thumb', 'aria-hidden': 'true' }, [
-      src ? el('img', { src, alt: '', loading: 'lazy' }) : el('span', { class: 'ow-swatch', style: `background:${swatch(piece.color_primary)}` }),
-    ]);
+    const img = host.querySelector('img');
+    if (src && img?.getAttribute('src') === src) return;
+    host.replaceChildren(decodedThumb(src, piece.color_primary));
+  }
+
+  function refreshPieceThumbs() {
+    for (const piece of activePieces()) {
+      const btn = piecesBar.querySelector<HTMLElement>(`[data-chip-slot="${piece.slot}"]`);
+      if (btn) refreshChipThumb(btn, piece);
+    }
   }
 
   function renderPiecesBar() {
     const present = new Set(activePieces().map(p => p.slot));
-    const chips: HTMLElement[] = activePieces().map(piece => {
-      const btn = el('button', { type: 'button', class: 'ow-piece-chip', 'aria-pressed': String(trayTargetId === piece.id), 'aria-label': `Swap ${SLOT_LABELS[piece.slot].title}: ${piece.name}` }, [
-        thumbFor(piece),
-        el('span', { class: 'ow-chip-copy' }, [
-          el('span', { class: 'ow-chip-slot', text: SLOT_LABELS[piece.slot].short }),
-          el('span', { class: 'ow-chip-name', text: piece.name }),
-        ]),
-      ]);
-      btn.addEventListener('click', () => openTrayFor(piece.id));
-      return btn;
-    });
+    const keep = new Set<HTMLElement>();
+    for (const piece of activePieces()) {
+      let btn = piecesBar.querySelector<HTMLButtonElement>(`[data-chip-slot="${piece.slot}"]`);
+      if (!btn) {
+        btn = el('button', { type: 'button', class: 'ow-piece-chip', 'data-chip-slot': piece.slot });
+        btn.append(
+          el('span', { class: 'ow-chip-thumb', 'aria-hidden': 'true' }),
+          el('span', { class: 'ow-chip-copy' }, [
+            el('span', { class: 'ow-chip-slot' }),
+            el('span', { class: 'ow-chip-name' }),
+          ]),
+        );
+        btn.addEventListener('click', () => {
+          const id = btn?.dataset.pieceId;
+          if (id) openTrayFor(id);
+        });
+      }
+      btn.dataset.pieceId = piece.id;
+      btn.classList.remove('is-add');
+      btn.setAttribute('aria-pressed', String(trayTargetId === piece.id));
+      btn.setAttribute('aria-label', `Swap ${SLOT_LABELS[piece.slot].title}: ${piece.name}`);
+      const slotEl = btn.querySelector('.ow-chip-slot');
+      const nameEl = btn.querySelector('.ow-chip-name');
+      if (slotEl) slotEl.textContent = SLOT_LABELS[piece.slot].short;
+      if (nameEl) nameEl.textContent = piece.name;
+      refreshChipThumb(btn, piece);
+      keep.add(btn);
+      piecesBar.append(btn);
+    }
     for (const slot of WIDGET_SLOTS) {
       if (present.has(slot) || !(payload.alternatives[slot]?.length)) continue;
-      const btn = el('button', { type: 'button', class: 'ow-piece-chip is-add', 'aria-pressed': String(traySlot === slot && !trayTargetId) }, [SLOT_LABELS[slot].add]);
-      btn.addEventListener('click', () => openTrayForSlot(slot));
-      chips.push(btn);
+      let btn = piecesBar.querySelector<HTMLButtonElement>(`[data-add-slot="${slot}"]`);
+      if (!btn) {
+        btn = el('button', { type: 'button', class: 'ow-piece-chip is-add', 'data-add-slot': slot }, [SLOT_LABELS[slot].add]);
+        btn.addEventListener('click', () => openTrayForSlot(slot));
+      }
+      btn.setAttribute('aria-pressed', String(traySlot === slot && !trayTargetId));
+      keep.add(btn);
+      piecesBar.append(btn);
     }
-    piecesBar.replaceChildren(...chips);
+    for (const child of [...piecesBar.children]) {
+      if (!keep.has(child as HTMLElement)) child.remove();
+    }
   }
 
   // ---------- Tray ----------
+  let trayAnim = 0;
+  const animateTrayHeight = (from: number, to: number, duration: number, done?: () => void) => {
+    cancelAnimationFrame(trayAnim);
+    const started = performance.now();
+    const ease = (t: number) => 1 - (1 - t) ** 3;
+    const step = (now: number) => {
+      const t = duration <= 0 ? 1 : Math.min(1, (now - started) / duration);
+      trayHost.style.height = `${from + (to - from) * ease(t)}px`;
+      if (t < 1) trayAnim = requestAnimationFrame(step);
+      else done?.();
+    };
+    trayHost.style.height = `${from}px`;
+    trayAnim = requestAnimationFrame(step);
+  };
+
+  function scrollTrayAboveSave() {
+    const tray = trayHost.querySelector('.ow-tray');
+    if (!tray || !trayHost.classList.contains('is-open')) return;
+    const saveTop = saveBar.getBoundingClientRect().top;
+    if (tray.getBoundingClientRect().bottom > saveTop - 8) {
+      tray.scrollIntoView({ block: 'end', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+    }
+  }
+
+  function revealTray() {
+    window.clearTimeout(trayCloseTimer);
+    const target = Math.max(trayClip.scrollHeight, trayClip.getBoundingClientRect().height);
+    trayHost.classList.add('is-open');
+    animateTrayHeight(trayHost.getBoundingClientRect().height, target, reduced ? 0 : 240, () => {
+      if (!trayHost.classList.contains('is-open')) return;
+      trayHost.style.height = 'auto';
+      // Wait until the tray has its full height so choices sit above the sticky Save bar.
+      requestAnimationFrame(scrollTrayAboveSave);
+    });
+  }
+
   function openTrayFor(id: string) {
     const piece = pieceById(id);
     if (!piece) return;
     markInteracted();
     traySlot = piece.slot;
     trayTargetId = id;
-    renderTray();
+    renderTray(true);
     renderPiecesBar();
     renderFigure();
   }
@@ -623,7 +919,7 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
   function openTrayForSlot(slot: WidgetSlot) {
     traySlot = slot;
     trayTargetId = null;
-    renderTray();
+    renderTray(true);
     renderPiecesBar();
     renderFigure();
   }
@@ -631,9 +927,31 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
   function closeTray() {
     traySlot = null;
     trayTargetId = null;
-    renderTray();
+    const startHeight = trayHost.getBoundingClientRect().height;
+    const startScroll = window.scrollY;
+    trayHost.style.minHeight = '0px';
+    trayHost.classList.remove('is-open');
     renderPiecesBar();
     renderFigure();
+    window.clearTimeout(trayCloseTimer);
+    const duration = reduced ? 0 : 240;
+    const started = performance.now();
+    animateTrayHeight(startHeight, 0, duration, () => {
+      if (!traySlot) {
+        trayHost.dataset.slot = '';
+        trayClip.replaceChildren();
+        trayHost.style.height = '';
+      }
+    });
+    const followScroll = (now: number) => {
+      if (traySlot) return;
+      const collapsed = Math.max(0, startHeight - trayHost.getBoundingClientRect().height);
+      const nextY = Math.max(0, startScroll - collapsed);
+      if (Math.abs(window.scrollY - nextY) > 0.5) window.scrollTo(0, nextY);
+      if (now - started < duration) requestAnimationFrame(followScroll);
+    };
+    if (duration) requestAnimationFrame(followScroll);
+    else window.scrollTo(0, Math.max(0, startScroll - startHeight));
   }
 
   function swapIn(candidateId: string) {
@@ -642,11 +960,52 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
     const targetIndex = trayTargetId ? next.indexOf(trayTargetId) : -1;
     if (targetIndex >= 0) next[targetIndex] = candidateId;
     else next.push(candidateId);
+    exitingId = trayTargetId && trayTargetId !== candidateId ? trayTargetId : null;
     activeIds = next;
     trayTargetId = candidateId;
     enteringId = candidateId;
     saveState = { kind: 'idle' };
-    renderAll();
+    const incoming = pieceById(candidateId);
+    if (incoming?.frames?.length) void preloadFrames(incoming.frames).then(() => incoming.frames!.forEach(u => decodedFrames.add(u)));
+    void rememberPrepared([incoming?.front ?? null, incoming?.back ?? null]).then(() => {
+      if (destroyed) return;
+      renderHeader();
+      renderFigure();
+      renderPiecesBar();
+      syncTraySelection();
+      renderSaveBar();
+      flySwapFromTray(candidateId);
+    });
+  }
+
+  function flySwapFromTray(candidateId: string) {
+    if (reduced) return;
+    const card = trayHost.querySelector<HTMLElement>(`[data-candidate-id="${candidateId}"] .ow-card-thumb`);
+    const piece = pieceViews.get(candidateId)?.root;
+    if (!card || !piece) return;
+    const from = card.getBoundingClientRect();
+    const to = piece.getBoundingClientRect();
+    if (from.width < 8 || to.width < 8) return;
+    const ghost = card.cloneNode(true) as HTMLElement;
+    ghost.className = 'ow-fly';
+    Object.assign(ghost.style, {
+      left: `${from.left}px`,
+      top: `${from.top}px`,
+      width: `${from.width}px`,
+      height: `${from.height}px`,
+    });
+    document.body.append(ghost);
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const scale = Math.max(to.width / from.width, to.height / from.height);
+    const motion = ghost.animate(
+      [
+        { transform: 'translate(0, 0) scale(1)', opacity: 0.96 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0 },
+      ],
+      { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' },
+    );
+    void motion.finished.finally(() => ghost.remove()).catch(() => ghost.remove());
   }
 
   function removeTarget() {
@@ -658,14 +1017,59 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
     renderAll();
   }
 
-  function renderTray() {
+  function syncTraySelection() {
+    for (const card of trayHost.querySelectorAll<HTMLElement>('[data-candidate-id]')) {
+      const id = card.dataset.candidateId!;
+      const active = activeIds.includes(id);
+      card.setAttribute('aria-pressed', String(active));
+      const badges = card.querySelector('.ow-badges');
+      if (!badges) continue;
+      const existing = badges.querySelector('.ow-badge.is-on');
+      if (active && !existing) badges.prepend(el('span', { class: 'ow-badge is-on', text: 'Wearing' }));
+      if (!active && existing) existing.remove();
+    }
+  }
+
+  function renderTray(animateOpen: boolean) {
     if (!traySlot) {
-      trayHost.replaceChildren();
+      closeTray();
       return;
     }
     const slot = traySlot;
     const ids = payload.alternatives[slot] ?? [];
-    ensurePrepared(ids.map(id => pieceById(id)?.front ?? null));
+    const alreadyPainted = trayHost.dataset.slot === slot && Boolean(trayClip.querySelector('.ow-tray'));
+    if (alreadyPainted && !animateOpen) {
+      refreshTrayImages();
+      syncTraySelection();
+    } else {
+      paintTray(slot, ids, animateOpen);
+    }
+    void rememberPrepared(ids.map(id => pieceById(id)?.front ?? null)).then(() => {
+      if (destroyed || traySlot !== slot) return;
+      if (trayHost.dataset.slot === slot && trayClip.querySelector('.ow-tray')) {
+        refreshTrayImages();
+        syncTraySelection();
+        return;
+      }
+      paintTray(slot, ids, animateOpen);
+    });
+  }
+
+  function refreshTrayImages() {
+    for (const card of trayHost.querySelectorAll<HTMLElement>('[data-candidate-id]')) {
+      const piece = pieceById(card.dataset.candidateId!);
+      const img = card.querySelector('img');
+      const src = piece?.front ? imageFor(piece.front)?.src ?? piece.front : null;
+      if (img && src && img.getAttribute('src') !== src) {
+        const apply = () => {
+          if (img.getAttribute('src') !== src) img.src = src;
+        };
+        void decodeDisplaySrc(src).then(apply).catch(apply);
+      }
+    }
+  }
+
+  function paintTray(slot: WidgetSlot, ids: string[], animateOpen: boolean) {
     const fitCount = ids.filter(id => pieceById(id)?.weather_fit).length;
     const subtitle = `${ids.length} in closet${fitCount ? ` · ${fitCount} weather fit` : ''}`;
     const actions = el('div', { class: 'ow-tray-actions' });
@@ -679,17 +1083,15 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
     actions.append(close);
 
     const list = el('div', { class: 'ow-tray-list', role: 'list' });
-    for (const id of ids) {
+    ids.forEach((id, index) => {
       const piece = pieceById(id);
-      if (!piece) continue;
+      if (!piece) return;
       const active = activeIds.includes(id);
       const image = imageFor(piece.front);
       const src = image?.src ?? piece.front;
       const meta = [piece.brand, piece.color_primary.replace(/_/g, ' ')].filter(Boolean).join(' · ');
-      const card = el('button', { type: 'button', role: 'listitem', class: 'ow-card', 'aria-pressed': String(active), 'data-candidate-id': id }, [
-        el('span', { class: 'ow-card-thumb', 'aria-hidden': 'true' }, [
-          src ? el('img', { src, alt: '', loading: 'lazy' }) : el('span', { class: 'ow-swatch', style: `background:${swatch(piece.color_primary)}` }),
-        ]),
+      const card = el('button', { type: 'button', role: 'listitem', class: 'ow-card', 'aria-pressed': String(active), 'data-candidate-id': id, style: `--ow-card-i:${index}` }, [
+        el('span', { class: 'ow-card-thumb', 'aria-hidden': 'true' }, [decodedThumb(src, piece.color_primary)]),
         el('span', { class: 'ow-badges' }, [
           active ? el('span', { class: 'ow-badge is-on', text: 'Wearing' }) : null,
           piece.weather_fit ? el('span', { class: 'ow-badge is-fit', text: piece.weather_fit_label || 'Weather fit' }) : null,
@@ -699,8 +1101,9 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
       ]);
       card.addEventListener('click', () => swapIn(id));
       list.append(card);
-    }
-    trayHost.replaceChildren(
+    });
+    trayHost.dataset.slot = slot;
+    trayClip.replaceChildren(
       el('section', { class: 'ow-tray', 'aria-label': `Swap ${SLOT_LABELS[slot].title.toLowerCase()}` }, [
         el('div', { class: 'ow-tray-head' }, [
           el('div', { class: 'ow-tray-title' }, [
@@ -712,6 +1115,7 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
         ids.length ? list : el('p', { class: 'ow-empty', text: `No ${SLOT_LABELS[slot].title.toLowerCase()} pieces available.` }),
       ]),
     );
+    if (animateOpen || !trayHost.classList.contains('is-open')) revealTray();
   }
 
   // ---------- Save bar ----------
@@ -747,6 +1151,7 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
       buttons.append(save);
     }
     saveBar.replaceChildren(status, buttons);
+    syncSaveBarHeight();
   }
 
   async function handleSave() {
@@ -767,12 +1172,21 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
     renderLooks();
     renderFigure();
     renderPiecesBar();
-    renderTray();
+    if (traySlot) renderTray(false);
+    else {
+      trayHost.classList.remove('is-open');
+      trayHost.style.height = '';
+    }
     renderSaveBar();
   }
 
-  const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => renderFigure()) : null;
+  const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    renderFigure();
+    applySpin();
+    syncSaveBarHeight();
+  }) : null;
   resizeObserver?.observe(stage);
+  resizeObserver?.observe(saveBar);
   const onMotionChange = (event: MediaQueryListEvent) => {
     if (options.reducedMotion !== undefined) return;
     reduced = event.matches;
@@ -787,21 +1201,35 @@ export function mountOutfitWidget(host: HTMLElement, options: OutfitWidgetOption
 
   activeIds = [...look().item_ids];
   renderAll();
+  warmLooks();
+  void prepareAndDecode(activePieces().map(p => p.front));
 
   return {
     update(next) {
+      if (next === payload) return;
       payload = next;
       lookIndex = Math.min(lookIndex, Math.max(0, next.looks.length - 1));
       activeIds = [...look().item_ids];
       traySlot = null;
       trayTargetId = null;
       saveState = { kind: 'idle' };
+      const urls = activePieces().flatMap(p => [p.front, p.back]);
+      const warm = urls.every(url => !url || prepared.has(url));
+      if (!warm) {
+        preparedOnce = false;
+        root.classList.add('is-preparing');
+        root.classList.remove('is-revealed');
+      }
       renderAll();
+      warmLooks();
     },
     getItemIds: () => [...activeIds],
     destroy() {
       destroyed = true;
       if (rafId) cancelAnimationFrame(rafId);
+      window.clearTimeout(trayCloseTimer);
+      cancelAnimationFrame(trayAnim);
+      window.clearTimeout(exitTimer);
       resizeObserver?.disconnect();
       mq?.removeEventListener?.('change', onMotionChange);
       host.replaceChildren();

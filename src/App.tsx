@@ -158,7 +158,7 @@ function DaywearWorkspace(){
  });
  useEffect(()=>{if(demo.stage==='welcome'){setModal(current=>current==='settings'?current:null);setProduct(null)}},[demo.stage]);
  useEffect(()=>{document.title=myCloset?'My Closet | DayWear':'DayWear'},[myCloset]);
- if(!demo.libraryReady)return <div className="app variant-A" data-theme={demo.theme}><main className="empty-wardrobe" role="status" aria-live="polite"><h1>DayWear</h1><p>Opening your saved wardrobe…</p></main></div>;
+ if(!demo.libraryReady)return <div className="app variant-A" data-theme={demo.theme}><main className="wardrobe-boot" role="status" aria-live="polite" aria-busy="true"><h1>DayWear</h1><p>Opening your saved wardrobe…</p><div className="wardrobe-boot-grid" aria-hidden="true">{Array.from({length:6},(_,i)=><span key={i} className="wardrobe-boot-card"/>)}</div></main></div>;
  const visibleGarments=demo.garments.filter(g=>matchesWardrobeFilter(g,demo.wardrobeFilter)&&(!demo.selectedCategories.length||demo.selectedCategories.includes(g.category))&&(!demo.categorySubtypes[g.category]||demo.categorySubtypes[g.category]==='All'||g.subtype===demo.categorySubtypes[g.category])&&(!demo.query||`${g.name} ${g.color} ${g.category} ${g.subtype} ${g.material} ${g.brand??''} ${g.size??''}`.toLowerCase().includes(demo.query.toLowerCase())));
  const embedded=new URLSearchParams(window.location.search).get('embed')==='chatgpt';
  const props={myCloset,privateLibrary:Boolean(connection),embedded,fitRequest,wardrobeRequest,catalogStatus:demo.catalogStatus,refreshCatalog:connection?sync.retry:demo.refreshCatalog,demo:{...demo,garments:visibleGarments,allGarments:demo.garments},open:setModal,inspect:setProduct};

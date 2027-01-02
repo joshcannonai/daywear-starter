@@ -136,9 +136,12 @@ export function OutfitSwapPage({ outfitToken, outfitId }: OutfitSwapPageProps) {
               <DaywearBrand />
             </a>
           </div>
-          <main className="swap-state-card" role="status" aria-live="polite">
-            <h1>Loading your fit…</h1>
-            <p>Pulling your active pieces and weather-ranked swap options.</p>
+          <main className="swap-skeleton" role="status" aria-live="polite" aria-busy="true">
+            <span className="swap-skel swap-skel-title" />
+            <span className="swap-skel swap-skel-chip" />
+            <span className="swap-skel swap-skel-stage" />
+            <span className="swap-skel swap-skel-bar" />
+            <p className="swap-skel-copy">Loading your fit…</p>
           </main>
         </div>
       </div>

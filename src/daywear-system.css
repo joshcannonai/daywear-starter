@@ -176,6 +176,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .app.variant-A *, .app.variant-A *::before, .app.variant-A *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .app.variant-A .modal, .app.variant-A .toast, .app.variant-A .garment-card { animation: dw-fade 140ms ease both !important; }
 }
 @media (prefers-contrast: more) {
   .app.variant-A { --muted: #46484e; --line: #767983; }
@@ -348,7 +349,7 @@
 }
 
 .wardrobe-experience.atelier-refined .garment-card-image { position:relative; display:block; width:100%; height:clamp(180px,17vw,248px); overflow:hidden; border-radius:var(--radius-surface); background-color:var(--raised); background-image:var(--surface-finish); box-shadow:inset 0 1px 0 var(--material-edge),var(--material-shadow); }
-.app.variant-A .wardrobe-experience.atelier-refined .garment-open .garment-card-image>img { position:absolute; inset:0; width:100%; height:100%; max-width:none; padding:18px 12px; object-fit:contain; border-radius:0; background:none; box-shadow:none; transition:none; transform:none; }
+.app.variant-A .wardrobe-experience.atelier-refined .garment-open .garment-card-image>img { position:absolute; inset:0; width:100%; height:100%; max-width:none; padding:18px 12px; object-fit:contain; border-radius:0; background:none; box-shadow:none; transition:opacity var(--dw-dur-fast) var(--dw-ease-out); transform:none; }
 .app.variant-A .wardrobe-experience.atelier-refined .garment-open .garment-card-image>img[data-aligned=true] { right:auto; bottom:auto; padding:0; }
 .garment-card-image-unavailable { display:grid; place-content:center; height:100%; gap:8px; }
 .garment-card-image .garment-hover-view { top:auto; bottom:6px; font-size:8px; }
@@ -463,3 +464,45 @@ html:has(.app.variant-A[data-theme=dark]) { color-scheme:dark;background:#16181c
 .app.variant-A .product-details-image .product-view-unavailable p { color:var(--photo-muted); }
 .app.variant-A .saved-look-flatlay>p { color:var(--photo-muted); }
 .app.variant-A .saved-fit-thumbnail>svg { color:var(--photo-ink); }
+
+/* Shared motion: transform/opacity, staggered entrances, press, skeletons. */
+.app.variant-A :is(.button,.icon-button,.garment-add,.daily-workspace-nav button,.collection-segmented .button) {
+  transition: transform var(--dw-dur-fast) var(--dw-ease-out), background var(--dw-dur-fast) var(--dw-ease-out), color var(--dw-dur-fast) var(--dw-ease-out), opacity var(--dw-dur-fast) var(--dw-ease-out), box-shadow var(--dw-dur-fast) var(--dw-ease-out);
+}
+.app.variant-A :is(.button,.icon-button,.garment-add,.daily-workspace-nav button):active:not(:disabled) {
+  transform: scale(var(--dw-press));
+}
+.app.variant-A .garment-card,
+.app.variant-A .outfits-card {
+  animation: dw-rise var(--dw-dur-enter) var(--dw-ease-out) both;
+  animation-delay: calc(min(var(--item-index, 0), 8) * var(--dw-stagger));
+}
+.app.variant-A .modal { animation: dw-modal-in var(--dw-dur-med) var(--dw-ease-out); }
+.app.variant-A .toast { animation: dw-rise var(--dw-dur-med) var(--dw-ease-spring); }
+.app.variant-A .wardrobe-boot { max-width: 920px; margin: 48px auto; padding: 0 20px; }
+.app.variant-A .wardrobe-boot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; margin-top: 24px; }
+.app.variant-A .wardrobe-boot-card {
+  display: block; height: 196px; border-radius: 16px;
+  background: linear-gradient(90deg, var(--surface) 0%, var(--raised) 45%, var(--surface) 90%);
+  background-size: 220% 100%;
+  animation: dw-shimmer 1.2s linear infinite;
+}
+.app.variant-A .garment-card-image > img { transition: opacity var(--dw-dur-fast) var(--dw-ease-out); }
+.app.variant-A .daily-workspace-nav button { transition: background var(--dw-dur-fast) var(--dw-ease-out), color var(--dw-dur-fast) var(--dw-ease-out), transform var(--dw-dur-fast) var(--dw-ease-out); }
+.app.variant-A .atelier-body[data-workspace] > .atelier-main,
+.app.variant-A .atelier-body[data-workspace] > .fitting-room {
+  animation: dw-fade var(--dw-dur-med) var(--dw-ease-out);
+}
+@keyframes dw-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes dw-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dw-modal-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes dw-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .app.variant-A .garment-card,
+  .app.variant-A .modal,
+  .app.variant-A .toast,
+  .app.variant-A .wardrobe-boot-card,
+  .app.variant-A .atelier-body[data-workspace] > .atelier-main,
+  .app.variant-A .atelier-body[data-workspace] > .fitting-room { animation: dw-fade 140ms ease both; }
+  .app.variant-A .wardrobe-boot-card { animation: none; }
+}

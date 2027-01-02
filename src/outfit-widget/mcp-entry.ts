@@ -31,6 +31,9 @@ function payloadFromToolResult(result: { structuredContent?: unknown; _meta?: un
 
 function start() {
   const rootEl = document.getElementById('root') ?? document.body.appendChild(document.createElement('div'));
+  if (!rootEl.childElementCount) {
+    rootEl.innerHTML = '<div class="ow-boot" role="status" aria-live="polite" style="font:14px/1.45 DM Sans,system-ui,sans-serif;color:#57534e;padding:16px"><div style="height:22px;width:58%;border-radius:10px;background:#ece8df;margin-bottom:10px"></div><div style="height:min(64vh,420px);border-radius:24px;background:#f1efe9"></div><p style="margin:12px 0 0">Loading your fit…</p></div>';
+  }
   const inHost = window.parent !== window;
   let handle: OutfitWidgetHandle | null = null;
   let bridgeReady = false;

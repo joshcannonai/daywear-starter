@@ -1,4 +1,4 @@
-// Rotation physics for the outfit widget. Angles are CSS rotateY degrees and are
+// Rotation physics for the outfit widget. Angles are degrees and are
 // not wrapped, so the spin stays continuous across many turns.
 
 export interface SpinState {
@@ -20,9 +20,9 @@ export const SPIN_TUNING = {
   maxVelocity: 1400,
 };
 
-/** Front (0) and back (180) detents repeat every 180 degrees. */
-export function nearestDetent(angle: number): number {
-  return Math.round(angle / 180) * 180;
+/** Detents repeat every detentStep degrees (180 for front/back, 45 for 8-angle turntables). */
+export function nearestDetent(angle: number, detentStep = 180): number {
+  return Math.round(angle / detentStep) * detentStep;
 }
 
 /** 0 front, 180 back, in [0, 360). */
@@ -46,19 +46,22 @@ export function clampVelocity(v: number): number {
   return Math.max(-SPIN_TUNING.maxVelocity, Math.min(SPIN_TUNING.maxVelocity, v));
 }
 
-/** Chooses where a released spin should settle: a detent if it coasts near one, else nowhere. */
-export function releaseTarget(angle: number, velocity: number): number | null {
-  const projected = angle + velocity / SPIN_TUNING.friction;
-  const detent = nearestDetent(projected);
-  return Math.abs(projected - detent) <= SPIN_TUNING.snapRange ? detent : null;
+function snapRangeFor(detentStep: number): number {
+  return detentStep < 180 ? detentStep / 2 + 0.5 : SPIN_TUNING.snapRange;
 }
 
-/** Advances the simulation by `dt` seconds. Returns the new state and whether it has come to rest. */
-export function stepSpin(state: SpinState, dt: number): { state: SpinState; resting: boolean } {
+/** Chooses where a released spin should settle: a detent if it coasts near one, else nowhere. */
+export function releaseTarget(angle: number, velocity: number, detentStep = 180): number | null {
+  const projected = angle + velocity / SPIN_TUNING.friction;
+  const detent = nearestDetent(projected, detentStep);
+  return Math.abs(projected - detent) <= snapRangeFor(detentStep) ? detent : null;
+}
+
+/** Advances the simulation by dt seconds. Returns the new state and whether it has come to rest. */
+export function stepSpin(state: SpinState, dt: number, detentStep = 180): { state: SpinState; resting: boolean } {
   const h = Math.min(Math.max(dt, 0), 1 / 20);
   let { angle, velocity, target } = state;
   if (target !== null) {
-    // Semi-implicit Euler spring toward the detent, sub-stepped for stability.
     const steps = Math.max(1, Math.ceil(h / (1 / 240)));
     const sh = h / steps;
     for (let i = 0; i < steps; i++) {
@@ -73,9 +76,8 @@ export function stepSpin(state: SpinState, dt: number): { state: SpinState; rest
   velocity *= Math.exp(-SPIN_TUNING.friction * h);
   angle += velocity * h;
   if (Math.abs(velocity) < 60) {
-    // Slow enough: hand off to the detent spring when close, otherwise stop here.
-    const detent = nearestDetent(angle);
-    if (Math.abs(angle - detent) <= SPIN_TUNING.snapRange) return { state: { angle, velocity, target: detent }, resting: false };
+    const detent = nearestDetent(angle, detentStep);
+    if (Math.abs(angle - detent) <= snapRangeFor(detentStep)) return { state: { angle, velocity, target: detent }, resting: false };
     if (Math.abs(velocity) < SPIN_TUNING.restVelocity) return { state: { angle, velocity: 0, target: null }, resting: true };
   }
   return { state: { angle, velocity, target: null }, resting: false };

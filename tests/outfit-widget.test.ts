@@ -78,6 +78,13 @@ describe('outfit widget data contract', () => {
 
     const partial = resolveGarmentViews({ views: { angle_0: '/a.png', angle_1: '/b.png', angle_4: '/c.png' } }, null);
     expect(partial.frames).toBeNull();
+
+    const packed = resolveGarmentViews({
+      views: { angles8: JSON.stringify(Array.from({ length: 8 }, (_, i) => `https://cdn.example.com/pack${i}.webp`)) },
+    }, null);
+    expect(packed.frames).toHaveLength(8);
+    expect(packed.front).toBe('https://cdn.example.com/pack0.webp');
+    expect(packed.back).toBe('https://cdn.example.com/pack4.webp');
   });
 
   test('only keeps https and root-relative image URLs', () => {
